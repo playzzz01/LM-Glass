@@ -24,10 +24,14 @@ colours move together, so no palette leaves a stray blue behind.
 
 | | | |
 |---|---|---|
-| ![Violet](docs/palette-violet.jpg) | ![Sakura](docs/palette-magenta.jpg) | ![Wine](docs/palette-wine.jpg) |
+| <img src="docs/palette-violet.jpg" width="240"> | <img src="docs/palette-magenta.jpg" width="240"> | <img src="docs/palette-wine.jpg" width="240"> |
 | **Violet** | **Sakura** | **Wine** |
-| ![Deep Space](docs/palette-deepblue.jpg) | ![Amber](docs/palette-amber.jpg) | — |
-| **Deep Space** | **Amber** | ten palettes in total: Graphite, Deep Space, Violet, Emerald, Wine, Amber, Celadon, Sakura, Olive, Indigo |
+| <img src="docs/palette-deepblue.jpg" width="240"> | <img src="docs/palette-amber.jpg" width="240"> | <img src="docs/palette-emerald.jpg" width="240"> |
+| **Deep Space** | **Amber** | **Emerald** |
+
+Ten palettes in total: Graphite · Deep Space · Violet · Emerald · Wine · Amber · Celadon ·
+Sakura · Olive · Indigo.
+
 
 ## Themes
 

@@ -20,10 +20,13 @@ DeepSeek Harness 的**玻璃拟态皮肤**。三套主题 × 十套配色、液�
 
 | | | |
 |---|---|---|
-| ![紫夜](docs/palette-violet.jpg) | ![樱粉](docs/palette-magenta.jpg) | ![酒红](docs/palette-wine.jpg) |
+| <img src="docs/palette-violet.jpg" width="240"> | <img src="docs/palette-magenta.jpg" width="240"> | <img src="docs/palette-wine.jpg" width="240"> |
 | **紫夜** | **樱粉** | **酒红** |
-| ![深空](docs/palette-deepblue.jpg) | ![琥珀](docs/palette-amber.jpg) | — |
-| **深空** | **琥珀** | 共 10 套：石墨 / 深空 / 紫夜 / 墨绿 / 酒红 / 琥珀 / 青瓷 / 樱粉 / 橄榄 / 靛蓝 |
+| <img src="docs/palette-deepblue.jpg" width="240"> | <img src="docs/palette-amber.jpg" width="240"> | <img src="docs/palette-emerald.jpg" width="240"> |
+| **深空** | **琥珀** | **墨绿** |
+
+共 10 套：石墨 · 深空 · 紫夜 · 墨绿 · 酒红 · 琥珀 · 青瓷 · 樱粉 · 橄榄 · 靛蓝。
+
 
 ## 安装
 
