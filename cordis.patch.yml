@@ -1,0 +1,8 @@
+# LM-Glass bundle patch
+#
+# 只插入一行宿主入口（lib/index.js 是空 apply，纯客户端插件需要这个挂载点）。
+# 注意：id 必须 ≠ 包名，否则 bundles 先用包名生成 entry、这里再 insert 撞名，
+# 宿主不报错也不写入，整段静默失效。
+- insert:
+    - id: lm-glass-entry
+      name: LM-Glass

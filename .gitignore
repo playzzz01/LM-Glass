@@ -1,0 +1,14 @@
+# 依赖与产物
+node_modules/
+*.tgz
+dist/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# 本地临时
+*.local.*

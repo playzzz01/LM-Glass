@@ -1,0 +1,964 @@
+window.__ModuleLoader__.load({
+  id: 'LM-Glass',
+  factory: (require) => {
+    var module = { exports: {} }
+    var exports = module.exports
+    Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' })
+
+    const React = require('react')
+    const h = React.createElement
+
+    // CSS / 主题数据由 build.mjs 以 JSON 字面量注入（不做字符串拼接）
+    const THEME_CSS = "__LMG_THEME_CSS__"
+    const PANEL_CSS = "__LMG_PANEL_CSS__"
+    const SKINS = "__LMG_SKINS__"
+    // 配色 = 色相（强调色 + 玻璃基色 + 壁纸双色），主题 = 质感参数。
+    // 两者分开，换配色时连底色一起换，不会出现"选了红色主题但底子还是蓝的"。
+    const TONES = "__LMG_TONES__"
+
+    const SKIN_ORDER = ['dark', 'clear', 'liquid']
+
+    // v4：删掉白色玻璃主题后换 key，避免旧的 frost 配置残留导致开屏状态诡异
+    const KEY = 'lm-glass.state.v4'
+
+    function skinOf(name) {
+      return SKINS[name] || SKINS.dark
+    }
+
+    function skinDefaults(name) {
+      const s = skinOf(name)
+      return { veil: s.veil, blur: s.blur, line: s.line, sat: s.sat, grain: s.grain }
+    }
+
+    const DEFAULTS = Object.assign({
+      enabled: true,
+      theme: 'dark',
+      tone: 0,
+      // 悬浮总开关：开 = 两片独立悬浮；关 = 一整块无缝玻璃
+      floatAll: true,
+      // 亮度 / 曝光 / 阴影 / 设置页不透明度，全部统一成 0-100 的百分比
+      bright: 55,
+      exposure: 30,
+      shadow: 50,
+      // 设置页不透明度 / 模糊 —— 独立于对话页那套数值
+      pageAlpha: 30,
+      // 输入框独立不透明度（0-100）。不与主题的 veil 挂钩，
+      // 所以三个主题下拖这个滑块的效果完全一致。
+      inputAlpha: 55,
+      pos: null,
+    }, skinDefaults('dark'))
+
+    /**
+     * 旧存档的量纲迁移：bright/exposure/pageAlpha 以前是 0.5-2.2 / 0-1，
+     * 现在统一成 0-100。不迁移的话旧值「1」会被当成 1% —— 曝光系数 ≈ 0.02，
+     * 玻璃基色直接被压成黑色，整套配色看起来"变灰、没有主题色"。
+     */
+    function legacyTo100(v, legacyMax) {
+      const n = Number(v)
+      if (!Number.isFinite(n)) return null
+      return n <= legacyMax ? Math.round((n / legacyMax) * 100) : n
+    }
+
+    function clamp(v, lo, hi, dflt) {
+      const n = Number(v)
+      if (!Number.isFinite(n)) return dflt
+      return Math.min(hi, Math.max(lo, n))
+    }
+
+    function load() {
+      let raw = null
+      try { raw = JSON.parse(localStorage.getItem(KEY) || 'null') } catch (e) { raw = null }
+      const s = Object.assign({}, DEFAULTS)
+      if (!raw || typeof raw !== 'object') return s
+      if (typeof raw.enabled === 'boolean') s.enabled = raw.enabled
+      if (typeof raw.float === 'boolean') s.float = raw.float
+      if (SKINS[raw.theme]) s.theme = raw.theme
+      s.veil = clamp(raw.veil, 0.08, 0.95, DEFAULTS.veil)
+      s.blur = clamp(raw.blur, 0, 60, DEFAULTS.blur)
+      s.sat = clamp(raw.sat, 0, 2.5, DEFAULTS.sat)
+      s.grain = clamp(raw.grain, 0, 0.1, DEFAULTS.grain)
+      s.radius = clamp(raw.radius, 0, 64, 18)
+      s.line = clamp(raw.line, 0, 0.5, DEFAULTS.line)
+      if (typeof raw.floatAll === 'boolean') s.floatAll = raw.floatAll
+      s.bright = clamp(
+        legacyTo100(raw.bright, 2.2) === null ? DEFAULTS.bright : legacyTo100(raw.bright, 2.2),
+        0, 100, DEFAULTS.bright)
+      s.exposure = clamp(
+        legacyTo100(raw.exposure, 2.2) === null ? DEFAULTS.exposure : legacyTo100(raw.exposure, 2.2),
+        0, 100, DEFAULTS.exposure)
+      s.shadow = clamp(raw.shadow, 0, 100, DEFAULTS.shadow)
+      s.pageAlpha = clamp(
+        legacyTo100(raw.pageAlpha, 1) === null ? DEFAULTS.pageAlpha : legacyTo100(raw.pageAlpha, 1),
+        0, 100, DEFAULTS.pageAlpha)
+      s.inputAlpha = clamp(
+        legacyTo100(raw.inputAlpha, 1) === null ? DEFAULTS.inputAlpha : legacyTo100(raw.inputAlpha, 1),
+        0, 100, DEFAULTS.inputAlpha)
+      s.tone = Math.min(TONES.length - 1, Math.max(0, Math.round(Number(raw.tone) || 0)))
+      if (raw.pos && typeof raw.pos === 'object'
+        && Number.isFinite(raw.pos.x) && Number.isFinite(raw.pos.y)) {
+        s.pos = { x: raw.pos.x, y: raw.pos.y }
+      }
+      return s
+    }
+
+    let state = load()
+    const listeners = new Set()
+
+    function emit() {
+      listeners.forEach(function (fn) { try { fn(state) } catch (e) { /* 单个订阅者出错不连累其他 */ } })
+    }
+
+    function persist() {
+      try { localStorage.setItem(KEY, JSON.stringify(state)) } catch (e) { /* 隐私模式忽略 */ }
+    }
+
+    // ── 深色守卫：皮肤只服务深色底 ─────────────────────────────────────────
+    function isDark() {
+      if (typeof document === 'undefined' || !document.body) return false
+      return document.body.hasAttribute('data-ds-dark-theme')
+    }
+
+    function active() {
+      return !!state.enabled && isDark()
+    }
+
+    // ── 结构发现：按 grid 列号认出 frame / sidebar / center，不猜 hash ─────
+    // 找到后给它们打 data-lmg-* 标记，CSS 只认这些标记。
+    // 找不到就返回 false，上层会退回"处处上色"（不白屏、不丢底）。
+    function discover() {
+      if (typeof document === 'undefined' || !document.documentElement) return false
+      const root = document.getElementById('root') || document.body
+      if (!root) return false
+
+      let frame = null
+      const tagged = document.querySelector('[data-lmg-frame]')
+      if (tagged && tagged.isConnected) frame = tagged
+
+      if (!frame) {
+        const visit = function (el, depth) {
+          if (depth > 5 || !el) return null
+          if (el.children && el.children.length >= 2) {
+            const cs = getComputedStyle(el)
+            if (cs.display === 'grid' || cs.display === 'inline-grid') {
+              // 不依赖 grid-column 计算值（宿主可能返回 auto），改看**实测尺寸**：
+              // 至少两块又宽又高的子元素才可能是「侧栏 + 主面板」。
+              let big = 0
+              for (let i = 0; i < el.children.length; i++) {
+                const r = el.children[i].getBoundingClientRect()
+                if (r && r.width > 80 && r.height > 150) big++
+              }
+              if (big >= 2) return el
+            }
+          }
+          if (!el.children) return null
+          for (let i = 0; i < el.children.length; i++) {
+            const found = visit(el.children[i], depth + 1)
+            if (found) return found
+          }
+          return null
+        }
+        frame = visit(root, 0)
+      }
+      if (!frame) return false
+
+      frame.setAttribute('data-lmg-frame', '1')
+
+      const frameRect = frame.getBoundingClientRect()
+      let sawSide = false
+      let sawCenter = false
+
+      // 按**几何位置**识别列，而不是读 grid-column-start：
+      // 高且宽的子元素里，最靠左 = 侧栏，其次 = 主面板，
+      // 矮而宽的那个 = 底部行（状态栏）。
+      const tall = []
+      for (let i = 0; i < frame.children.length; i++) {
+        const child = frame.children[i]
+        const rect = child.getBoundingClientRect ? child.getBoundingClientRect() : null
+        if (!rect || !rect.width) continue
+        if (rect.width >= frameRect.width * 0.5 && rect.height <= frameRect.height * 0.3) {
+          child.setAttribute('data-lmg-bottom', '1')
+          continue
+        }
+        if (rect.height > 100 && rect.width > 80) tall.push({ el: child, left: rect.left })
+      }
+      tall.sort(function (a, b) { return a.left - b.left })
+
+      if (tall.length >= 1) {
+        const side = tall[0].el
+        side.setAttribute('data-lmg-sidebar', '1')
+        sawSide = true
+        if (side.firstElementChild) side.firstElementChild.setAttribute('data-lmg-sidebar-inner', '1')
+      }
+      if (tall.length >= 2) {
+        const center = tall[1].el
+        center.setAttribute('data-lmg-center', '1')
+        sawCenter = true
+        if (center.firstElementChild) {
+          center.firstElementChild.setAttribute('data-lmg-main', '1')
+          if (center.firstElementChild.firstElementChild) {
+            center.firstElementChild.firstElementChild.setAttribute('data-lmg-conv', '1')
+          }
+        }
+      }
+
+      // 输入条座位：从 data-composer-card 往上找 sticky/absolute 的祖先
+      const card = document.querySelector('[data-composer-card]')
+      if (card) {
+        let el = card.parentElement
+        for (let i = 0; i < 4 && el; i++) {
+          const pos = getComputedStyle(el).position
+          if (pos === 'sticky' || pos === 'absolute') { el.setAttribute('data-lmg-seat', '1'); break }
+          el = el.parentElement
+        }
+      }
+      // 覆盖型页面：**只认宿主公开属性**，不做任何几何/role 批量识别。
+      //
+      //   [data-shortcut-modal="settings"][role="dialog"]  就是设置窗口本身
+      //   （宿主用 width/height 控制它的尺寸，是居中的浮动窗，不是全屏遮罩）。
+      //
+      // 之前用 role="dialog" 全量 + 面积阈值去扫，命中了外层的全屏容器 →
+      // 整个屏幕被盖了一层、出现好几块被染色的矩形。这里是唯一的精确锚点。
+      const tagOverlayPages = function () {
+        if (typeof document === 'undefined' || !document.querySelectorAll) return
+        const mark = function (el) {
+          if (!el || !el.setAttribute) return
+          if (el.id === 'root') return
+          if (el.classList && el.classList.contains('lmg-dock')) return
+          // 硬保险：任何包含/等于主框架的元素都不许当覆盖页
+          if (el.querySelector && el.querySelector('[data-lmg-frame]')) return
+          if (el.hasAttribute && (el.hasAttribute('data-lmg-frame') ||
+            el.hasAttribute('data-lmg-sidebar') || el.hasAttribute('data-lmg-center') ||
+            el.hasAttribute('data-lmg-main') || el.hasAttribute('data-lmg-conv'))) return
+          el.setAttribute('data-lmg-page', '1')
+        }
+        document.querySelectorAll('[data-shortcut-modal="settings"]').forEach(mark)
+      }
+
+      // 标题栏区域（窗口最上面一条）：宿主在那里画了不透明底（窗口控制按钮那一块），
+      // 但它用的 token 不固定、类名又是 hash，所以按**位置**识别：
+      // 任何顶边贴在最上面、且高度不大的元素 → data-lmg-notitle → 清掉自己的底。
+      const tagTitlebar = function () {
+        if (typeof window === 'undefined' || !document.body) return
+        const strip = 64
+        const markStrip = function (el) {
+          if (!el || !el.getBoundingClientRect) return
+          if (el.classList && el.classList.contains('lmg-dock')) return
+          const r = el.getBoundingClientRect()
+          if (!r.width || r.top > strip || r.height > strip + 8) return
+          el.setAttribute('data-lmg-notitle', '1')
+        }
+        const scan = function (start, depth) {
+          if (!start || !start.children) return
+          let level = [start]
+          for (let d = 0; d < depth; d++) {
+            const next = []
+            for (let i = 0; i < level.length; i++) {
+              const node = level[i]
+              if (!node || !node.children) continue
+              for (let k = 0; k < node.children.length; k++) {
+                markStrip(node.children[k])
+                next.push(node.children[k])
+              }
+            }
+            level = next
+          }
+        }
+        scan(document.getElementById('root'), 3)
+        for (let i = 0; i < document.body.children.length; i++) markStrip(document.body.children[i])
+      }
+
+      // 对话区里的「卡片」（工具调用卡、文件变更卡、代码块容器…）：
+      // 它们都有自己的一层底，模糊加在 pre 上是看不见的 —— 必须给卡片本身加。
+      // 这类卡片的类名是 hash，所以按结构识别：够大、且自己画了背景的容器。
+      const tagCards = function () {
+        const conv = document.querySelector('[data-lmg-conv]')
+        if (!conv || !conv.children) return
+        const isOpaque = function (el) {
+          const bg = getComputedStyle(el).backgroundColor
+          if (!bg || bg === 'transparent') return false
+          const a = bg.startsWith('rgba') ? parseFloat((bg.split(',')[3] || '1')) : 1
+          return a > 0.15
+        }
+        const walk = function (node, depth) {
+          if (depth > 5 || !node || !node.children) return
+          for (let i = 0; i < node.children.length; i++) {
+            const child = node.children[i]
+            const r = child.getBoundingClientRect ? child.getBoundingClientRect() : null
+            if (r && r.width > 160 && r.height > 28 && isOpaque(child)) {
+              child.setAttribute('data-lmg-card', '1')
+            }
+            walk(child, depth + 1)
+          }
+        }
+        walk(conv, 0)
+      }
+
+      tagOverlayPages()
+      tagTitlebar()
+      tagCards()
+      // 幂等：第二次发现时分支不会再进入，所以要从现有标记回读
+      sawSide = sawSide || !!frame.querySelector('[data-lmg-sidebar]')
+      sawCenter = sawCenter || !!frame.querySelector('[data-lmg-center]')
+      // 必须**同时**认出侧栏和主面板才算成功：
+      // 只有这样才敢把画布让给悬浮片（否则会变成整屏只剩壁纸、一点玻璃都没有）。
+      return sawSide && sawCenter
+    }
+
+    /** 结构发现的安全壳：任何异常都退回"处处上色"，绝不留半截状态。 */
+    function discoverSafe() {
+      try {
+        return discover()
+      } catch (e) {
+        return false
+      }
+    }
+
+    function channels(rgbString) {
+      const parts = String(rgbString).trim().split(/\s+/).map(Number)
+      return [parts[0] || 0, parts[1] || 0, parts[2] || 0]
+    }
+
+    /** "#0a0f18" × factor → 提亮后的十六进制色（钳在 0-255） */
+    function liftHex(hex, factor) {
+      const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex).trim())
+      if (!m) return hex
+      let s = m[1]
+      if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2]
+      const out = [0, 2, 4].map(function (i) {
+        const c = Math.round(parseInt(s.slice(i, i + 2), 16) * factor)
+        return Math.max(0, Math.min(255, c))
+      })
+      return '#' + out.map(function (c) { return c.toString(16).padStart(2, '0') }).join('')
+    }
+
+    /** 在 JS 里调饱和度（替代全屏 filter: saturate，避免窗口拖动掉帧） */
+    function saturateHex(hex, sat) {
+      if (Math.abs(sat - 1) < 0.001) return hex
+      const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex).trim())
+      if (!m) return hex
+      let s = m[1]
+      if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2]
+      const r = parseInt(s.slice(0, 2), 16) / 255
+      const g = parseInt(s.slice(2, 4), 16) / 255
+      const b = parseInt(s.slice(4, 6), 16) / 255
+      const max = Math.max(r, g, b), min = Math.min(r, g, b)
+      const l = (max + min) / 2
+      const d = max - min
+      let h = 0
+      let S = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1))
+      if (d !== 0) {
+        if (max === r) h = ((g - b) / d) % 6
+        else if (max === g) h = (b - r) / d + 2
+        else h = (r - g) / d + 4
+        h *= 60
+        if (h < 0) h += 360
+      }
+      S = Math.max(0, Math.min(1, S * sat))
+      const C = (1 - Math.abs(2 * l - 1)) * S
+      const X = C * (1 - Math.abs((h / 60) % 2 - 1))
+      const M = l - C / 2
+      let rr = 0, gg = 0, bb = 0
+      if (h < 60) { rr = C; gg = X }
+      else if (h < 120) { rr = X; gg = C }
+      else if (h < 180) { gg = C; bb = X }
+      else if (h < 240) { gg = X; bb = C }
+      else if (h < 300) { rr = X; bb = C }
+      else { rr = C; bb = X }
+      const to = function (v) {
+        const n = Math.round((v + M) * 255)
+        return Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0')
+      }
+      return '#' + to(rr) + to(gg) + to(bb)
+    }
+
+    let styleTag = null
+    let uiTag = null
+    let mo = null
+
+    function ensureTags() {
+      if (styleTag && styleTag.isConnected && uiTag && uiTag.isConnected) return
+      if (typeof document === 'undefined' || !document.head) return
+      if (!styleTag || !styleTag.isConnected) {
+        document.querySelectorAll('style[data-lm-glass-style]').forEach(function (el) { el.remove() })
+        styleTag = document.createElement('style')
+        styleTag.setAttribute('data-lm-glass-style', '1')
+        styleTag.textContent = THEME_CSS
+        document.head.appendChild(styleTag)
+      }
+      if (!uiTag || !uiTag.isConnected) {
+        document.querySelectorAll('style[data-lm-glass-ui]').forEach(function (el) { el.remove() })
+        uiTag = document.createElement('style')
+        uiTag.setAttribute('data-lm-glass-ui', '1')
+        uiTag.textContent = PANEL_CSS
+        document.head.appendChild(uiTag)
+      }
+    }
+
+    function applyVars() {
+      const root = document.documentElement
+      if (!root) return
+      const skin = skinOf(state.theme)
+      const tone = TONES[state.tone] || TONES[0]
+
+      root.style.setProperty('--lmg-veil', String(state.veil))
+      root.style.setProperty('--lmg-blur', state.blur + 'px')
+      root.style.setProperty('--lmg-radius', state.radius + 'px')
+      root.style.setProperty('--lmg-line', String(state.line))
+      // 亮度 0-100 → 0.3-6.0 倍（壁纸基色很深，2-3 倍仍然偏暗）
+      root.style.setProperty('--lmg-bright', '1')
+      root.style.setProperty('--lmg-shadow', String(state.shadow / 100))
+      root.style.setProperty('--lmg-sat', String(state.sat))
+      root.style.setProperty('--lmg-grain', String(state.grain))
+      root.style.setProperty('--lmg-page-alpha', String(state.pageAlpha / 100))
+      root.style.setProperty('--lmg-input-alpha', String(state.inputAlpha / 100))
+
+      // 悬浮总开关 → 两个属性（存在性选择器，关掉必须 removeAttribute）
+      if (state.floatAll) { root.removeAttribute('data-lmg-nolfloat'); root.removeAttribute('data-lmg-norfloat') }
+      else { root.setAttribute('data-lmg-nolfloat', '1'); root.setAttribute('data-lmg-norfloat', '1') }
+
+      // 模糊为 0 时把 backdrop-filter 真的摘掉（不是留 blur(0px)，那仍会保留一层采样）
+      if (state.blur > 0.5) root.removeAttribute('data-lmg-noblur')
+      else root.setAttribute('data-lmg-noblur', '1')
+
+      // 曝光 0-100 → 0-4 倍，乘进玻璃基色（100 = 4 倍，比旧版最亮还亮 80%）
+      const exposureFactor = (state.exposure / 100) * 3.2
+      const base = channels(tone.base).map(function (c) {
+        return Math.max(0, Math.min(255, Math.round(c * exposureFactor)))
+      })
+      const baseRgb = base.join(' ')
+      root.style.setProperty('--lmg-base-rgb', baseRgb)
+      root.style.setProperty('--lmg-side-rgb', baseRgb)
+      // 输入框专用的亮面：基色本身很暗，直接拿它做输入框底就是"死黑"。
+      // 这里把它提亮并加一点白，得到一个明显更亮、但仍属于当前配色系的颜色。
+      const inputRgb = base.map(function (c) { return Math.min(255, Math.round(c * 2.2 + 30)) }).join(' ')
+      root.style.setProperty('--lmg-input-rgb', inputRgb)
+      root.style.setProperty('--lmg-exposure', String(state.exposure))
+
+      root.style.setProperty('--lmg-edge-rgb', skin.edge)
+      root.style.setProperty('--lmg-film-rgb', skin.film)
+      root.style.setProperty('--lmg-touch-rgb', skin.touch)
+      root.style.setProperty('--lmg-vignette-rgb', skin.vignette)
+      root.style.setProperty('--lmg-wall', String(skin.wall))
+      root.style.setProperty('--lmg-glow', String(skin.glow))
+      // 壁纸颜色在 JS 里直接算好亮度（乘以 bright），CSS 不再用 filter: brightness。
+      // 全屏 filter 是全屏重绘，窗口拖动时会明显掉帧；预乘颜色反而是零成本。
+      const wallFactor = 0.3 + (state.bright / 100) * 9
+      root.style.setProperty('--lmg-bg1', saturateHex(liftHex(tone.bg1, wallFactor), state.sat))
+      root.style.setProperty('--lmg-bg2', saturateHex(liftHex(tone.bg2, wallFactor), state.sat))
+      root.style.setProperty('--lmg-bright', '1')
+      root.style.setProperty('--lmg-a1', saturateHex(tone.a1, state.sat))
+      root.style.setProperty('--lmg-a2', saturateHex(tone.a2, state.sat))
+
+      // 各档 alpha 也由主题给：浅色主题需要更厚的面板膜、更淡的压暗
+      const alpha = skin.alpha
+      root.style.setProperty('--lmg-a-vig', String(alpha.vig))
+      root.style.setProperty('--lmg-a-film1', String(alpha.film1))
+      root.style.setProperty('--lmg-a-film2', String(alpha.film2))
+      root.style.setProperty('--lmg-a-film3', String(alpha.film3))
+      root.style.setProperty('--lmg-a-hover', String(alpha.hover))
+      root.style.setProperty('--lmg-a-active', String(alpha.active))
+      root.style.setProperty('--lmg-a-recess', String(alpha.recess))
+
+      // 侧栏悬浮片与主面板同色（上面已写入），这里不再单独抬亮
+
+      const ink = skin.ink
+      root.style.setProperty('--lmg-ink-1', ink['1'])
+      root.style.setProperty('--lmg-ink-2', ink['2'])
+      root.style.setProperty('--lmg-ink-3', ink['3'])
+      root.style.setProperty('--lmg-ink-4', ink['4'])
+      root.style.setProperty('--lmg-ink-5', ink['5'])
+      root.style.setProperty('--lmg-ink-onAccent', ink.onAccent)
+      root.style.setProperty('--lmg-ink-onLight', ink.onLight)
+
+      // 两片悬浮现在是**无条件**的（没有开关），所以这里不再写 data-lmg-float。
+
+      if (state.theme === 'liquid') root.setAttribute('data-lmg-sheen', '1')
+      else root.removeAttribute('data-lmg-sheen')
+    }
+
+    function applyAll() {
+      if (typeof document === 'undefined' || !document.documentElement) return
+      ensureTags()
+
+      const root = document.documentElement
+      if (!active()) {
+        root.removeAttribute('data-lm-glass')
+        root.style.removeProperty('--lmg-canvas')
+        root.removeAttribute('data-lmg-float')
+        root.removeAttribute('data-lmg-sheen')
+        return
+      }
+
+      applyVars()
+
+      const found = discoverSafe()
+      // 找到 frame → 单层玻璃（其余容器透明）；找不到 → 退回"处处上色"
+      if (found) root.style.setProperty('--lmg-canvas', 'transparent')
+      else root.style.removeProperty('--lmg-canvas')
+
+      root.setAttribute('data-lm-glass', state.theme)
+    }
+
+    let persistTimer = 0
+
+    /**
+     * 参数变更：**只写 CSS 变量**（便宜），持久化 + 面板重渲染合并成一次延后执行。
+     * 之前每次拖动都跑 persist + applyAll（含一遍结构发现），就是"拖起来很卡"的来源。
+     * 结构性变更（主题 / 开关）仍然立即生效。
+     */
+    function set(patch) {
+      state = Object.assign({}, state, patch)
+      const structural = !!(patch && ('theme' in patch || 'enabled' in patch))
+      if (structural) {
+        if (persistTimer) { clearTimeout(persistTimer); persistTimer = 0 }
+        persist()
+        applyAll()
+        emit()
+        return
+      }
+      applyVars()
+      // 面板必须**立即**重渲染：滑块是受控组件（value 来自 state），
+      // 延后渲染会让拇指每 160ms 才跳一次 = "滑块不跟手"。
+      // 重渲染只是重建面板 DOM（~30 个控件），真正贵的是 applyAll/结构发现，已不在这个路径上。
+      emit()
+      // 持久化仍然合并（localStorage 写盘是这里最慢的一步）
+      if (persistTimer) clearTimeout(persistTimer)
+      persistTimer = setTimeout(function () {
+        persistTimer = 0
+        persist()
+      }, 200)
+    }
+
+    function setTheme(name) {
+      if (!SKINS[name]) return
+      set(Object.assign({ theme: name }, skinDefaults(name)))
+    }
+
+    function reset() {
+      const keepPos = state.pos
+      state = Object.assign({}, DEFAULTS, skinDefaults(DEFAULTS.theme), { pos: keepPos })
+      persist()
+      applyAll()
+      emit()
+    }
+
+    // ── 面板显隐 ────────────────────────────────────────────────────────────
+    let openState = false
+    const openListeners = new Set()
+
+    function setOpen(v) {
+      openState = !!v
+      openListeners.forEach(function (fn) { fn(openState) })
+    }
+
+    function useOpen() {
+      const sub = React.useState(openState)
+      React.useEffect(function () {
+        const fn = function (x) { sub[1](x) }
+        openListeners.add(fn)
+        return function () { openListeners.delete(fn) }
+      }, [])
+      return [sub[0], setOpen]
+    }
+
+    function useStateSub() {
+      const sub = React.useState(0)
+      React.useEffect(function () {
+        const fn = function () { sub[1](function (n) { return n + 1 }) }
+        listeners.add(fn)
+        return function () { listeners.delete(fn) }
+      }, [])
+    }
+
+    // ── 拖动 ────────────────────────────────────────────────────────────────
+    function useDrag(setPos) {
+      const ref = React.useRef(null)
+      React.useEffect(function () {
+        const el = ref.current
+        if (!el) return
+        let dragging = false
+        let id = 0
+        let startX = 0
+        let startY = 0
+        let origin = null
+        let raf = 0
+        let next = null
+
+        function flush() {
+          raf = 0
+          if (!next) return
+          // 拖动过程中**只动这一个元素的 left/top**，绝不调 set()。
+          // set() 会重写根元素上十几个 CSS 变量 → 整页样式重算，每帧做一次就是卡。
+          el.style.left = next.x + 'px'
+          el.style.top = next.y + 'px'
+          el.style.right = 'auto'
+          el.style.bottom = 'auto'
+        }
+
+        function onDown(ev) {
+          if (ev.button !== 0) return
+          const target = ev.target
+          if (!target || !target.closest || !target.closest('.lmg-head')) return
+          if (target.closest('button')) return
+          const rect = el.getBoundingClientRect()
+          origin = { x: rect.left, y: rect.top }
+          startX = ev.clientX
+          startY = ev.clientY
+          dragging = true
+          id = ev.pointerId
+          el.setAttribute('data-dragging', '1')
+          try { el.setPointerCapture(id) } catch (e) { /* 忽略 */ }
+          ev.preventDefault()
+        }
+
+        function onMove(ev) {
+          if (!dragging || ev.pointerId !== id || !origin) return
+          const w = el.offsetWidth
+          const x = Math.max(-(w - 72), Math.min(window.innerWidth - 72, origin.x + (ev.clientX - startX)))
+          const y = Math.max(0, Math.min(window.innerHeight - 44, origin.y + (ev.clientY - startY)))
+          next = { x: Math.round(x), y: Math.round(y) }
+          if (!raf) raf = window.requestAnimationFrame(flush)
+        }
+
+        function endDrag(ev) {
+          if (!dragging || ev.pointerId !== id) return
+          dragging = false
+          if (raf) { window.cancelAnimationFrame(raf); raf = 0 }
+          if (next) { setPos(next); next = null }
+          el.removeAttribute('data-dragging')
+          try { el.releasePointerCapture(id) } catch (e) { /* 忽略 */ }
+        }
+
+        el.addEventListener('pointerdown', onDown)
+        el.addEventListener('pointermove', onMove)
+        el.addEventListener('pointerup', endDrag)
+        el.addEventListener('pointercancel', endDrag)
+        return function () {
+          if (raf) window.cancelAnimationFrame(raf)
+          el.removeEventListener('pointerdown', onDown)
+          el.removeEventListener('pointermove', onMove)
+          el.removeEventListener('pointerup', endDrag)
+          el.removeEventListener('pointercancel', endDrag)
+        }
+      }, [])
+      return ref
+    }
+
+    // ── 组件 ────────────────────────────────────────────────────────────────
+    function Slider(props) {
+      return h('div', { className: 'lmg-slider' },
+        h('label', null,
+          h('span', null, props.label),
+          h('span', null, props.text),
+        ),
+        h('input', {
+          type: 'range',
+          min: props.min, max: props.max, step: props.step,
+          value: props.value,
+          'aria-label': props.label,
+          onChange: function (e) { props.onChange(Number(e.target.value)) },
+        }),
+      )
+    }
+
+    function Panel(props) {
+      const open = !!props.open
+      const close = useOpen()[1]
+      useStateSub()
+      const dragRef = useDrag(function (p) { set({ pos: p }) })
+
+      React.useEffect(function () {
+        if (!open) return
+        function onKey(ev) { if (ev.key === 'Escape') setOpen(false) }
+        window.addEventListener('keydown', onKey)
+        return function () { window.removeEventListener('keydown', onKey) }
+      }, [open])
+
+      const dark = isDark()
+      const style = state.pos
+        ? { left: state.pos.x + 'px', top: state.pos.y + 'px', right: 'auto', bottom: 'auto' }
+        : undefined
+
+      return h('div', {
+        className: 'lmg-dock' + (open ? ' open' : ''),
+        style: style,
+        ref: dragRef,
+        'aria-hidden': open ? undefined : 'true',
+      },
+        h('div', { className: 'lmg-head' },
+          h('div', { className: 'lmg-dot' + (active() ? ' on' : '') }),
+          h('div', { className: 'lmg-title' }, 'LM Glass'),
+          h('div', { className: 'lmg-sp' }),
+          h('button', {
+            className: 'lmg-x', title: '收起', 'aria-label': '收起',
+            onClick: function () { close(false) },
+          },
+            h('svg', { viewBox: '0 0 16 16', width: 14, height: 14, fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' },
+              h('path', { d: 'M4.5 4.5l7 7M11.5 4.5l-7 7' }),
+            ),
+          ),
+        ),
+        h('div', { className: 'lmg-body' },
+          !dark && state.enabled
+            ? h('div', { className: 'lmg-hint' },
+                '当前是浅色主题 —— LM Glass 只在深色主题下生效。到「设置 → 外观」切到深色即可。')
+            : null,
+          h('div', { className: 'lmg-row' },
+            h('span', null, active() ? '皮肤已启用' : (state.enabled ? '等待深色主题' : '已关闭（原版界面）')),
+            h('button', {
+              className: 'lmg-btn' + (state.enabled ? '' : ' off'),
+              onClick: function () { set({ enabled: !state.enabled }) },
+            }, state.enabled ? '关闭' : '启用'),
+          ),
+
+          h('div', { className: 'lmg-lab' }, '主题'),
+          h('div', { className: 'lmg-skins' },
+            SKIN_ORDER.map(function (name) {
+              const skin = SKINS[name]
+              return h('button', {
+                key: name,
+                className: 'lmg-skin' + (state.theme === name ? ' on' : ''),
+                onClick: function () { setTheme(name) },
+              },
+                h('span', { className: 't' }, skin.label),
+                h('span', { className: 'd' }, skin.desc),
+              )
+            }),
+          ),
+
+          // 只保留一个开关
+          h('div', { className: 'lmg-row' },
+            h('span', null, '悬浮效果'),
+            h('button', {
+              className: 'lmg-toggle' + (state.floatAll ? ' on' : ''),
+              'aria-pressed': state.floatAll ? 'true' : 'false',
+              onClick: function () { set({ floatAll: !state.floatAll }) },
+            },
+              h('span', { className: 'track' }),
+              h('span', null, state.floatAll ? '开' : '关'),
+            ),
+          ),
+
+          h(Slider, {
+            label: '玻璃厚度（全局）', text: Math.round(state.veil * 100) + '%',
+            min: 0.08, max: 0.95, step: 0.01, value: state.veil,
+            onChange: function (v) { set({ veil: v }) },
+          }),
+          h(Slider, {
+            label: '颜色饱和', text: state.sat.toFixed(2),
+            min: 0, max: 2.5, step: 0.02, value: state.sat,
+            onChange: function (v) { set({ sat: v }) },
+          }),
+          h(Slider, {
+            label: '模糊', text: state.blur + ' px',
+            min: 0, max: 60, step: 1, value: state.blur,
+            onChange: function (v) { set({ blur: v }) },
+          }),
+          h(Slider, {
+            label: '描边', text: state.line.toFixed(2),
+            min: 0, max: 0.5, step: 0.01, value: state.line,
+            onChange: function (v) { set({ line: v }) },
+          }),
+          h(Slider, {
+            label: '圆角', text: state.radius + ' px',
+            min: 0, max: 64, step: 1, value: state.radius,
+            onChange: function (v) { set({ radius: v }) },
+          }),
+          // 全局阴影固定 0.5（滑块实测在视觉上分辨不出，已删）。
+          h(Slider, {
+            label: '设置页不透明度', text: Math.round(state.pageAlpha) + '%',
+            min: 0, max: 100, step: 1, value: state.pageAlpha,
+            onChange: function (v) { set({ pageAlpha: v }) },
+          }),
+          h(Slider, {
+            label: '输入框不透明度', text: Math.round(state.inputAlpha) + '%',
+            min: 0, max: 100, step: 1, value: state.inputAlpha,
+            onChange: function (v) { set({ inputAlpha: v }) },
+          }),
+          h(Slider, {
+            label: '背景亮度', text: Math.round(state.bright) + '',
+            min: 0, max: 100, step: 1, value: state.bright,
+            onChange: function (v) { set({ bright: v }) },
+          }),
+          h(Slider, {
+            label: '曝光度（玻璃明度）', text: Math.round(state.exposure) + '',
+            min: 0, max: 100, step: 1, value: state.exposure,
+            onChange: function (v) { set({ exposure: v }) },
+          }),
+
+          h('div', { className: 'lmg-lab' }, '配色'),
+          h('div', { className: 'lmg-swatches' },
+            TONES.map(function (t, i) {
+              return h('button', {
+                key: t.n,
+                className: 'lmg-sw' + (state.tone === i ? ' on' : ''),
+                style: { '--sw1': t.a1, '--sw2': t.a2 },
+                title: t.n,
+                'aria-label': t.n,
+                onClick: function () { set({ tone: i }) },
+              })
+            }),
+          ),
+        ),
+        h('div', { className: 'lmg-foot' },
+          h('span', { className: 'lmg-note' }, '拖动标题栏移动 · Esc 收起'),
+          h('button', {
+            className: 'lmg-reset',
+            onClick: function () { reset() },
+          }, '恢复默认'),
+        ),
+      )
+    }
+
+    function SideButton() {
+      const open = useOpen()[1]
+      useStateSub()
+      return h('button', {
+        className: 'lmg-side',
+        title: 'LM Glass 设置',
+        onClick: function () { open(true) },
+      },
+        h('div', { className: 'sd' + (active() ? ' on' : '') }),
+        h('span', { className: 'lb' }, 'LM Glass'),
+      )
+    }
+
+    // ── 生命周期 ────────────────────────────────────────────────────────────
+    function apply(ctx) {
+      ctx.effect(function () {
+        ensureTags()
+        applyAll()
+        return function () {
+          if (styleTag) { styleTag.remove(); styleTag = null }
+          if (uiTag) { uiTag.remove(); uiTag = null }
+          if (mo) { mo.disconnect(); mo = null }
+          if (typeof document === 'undefined') return
+          const root = document.documentElement
+          const vars = ['--lmg-veil', '--lmg-blur', '--lmg-radius', '--lmg-line', '--lmg-bright',
+            '--lmg-sat', '--lmg-grain', '--lmg-canvas', '--lmg-exposure',
+            '--lmg-seam', '--lmg-gap', '--lmg-seam-shadow', '--lmg-shadow', '--lmg-page-alpha',
+            '--lmg-input-rgb', '--lmg-input-alpha', '--lmg-page-blur', 'data-lmg-noblur',
+            'data-lmg-nolfloat', 'data-lmg-norfloat',
+            '--lmg-base-rgb', '--lmg-edge-rgb', '--lmg-side-rgb',
+            '--lmg-film-rgb', '--lmg-touch-rgb', '--lmg-vignette-rgb',
+            '--lmg-wall', '--lmg-glow', '--lmg-bg1', '--lmg-bg2', '--lmg-a1', '--lmg-a2',
+            '--lmg-a-vig', '--lmg-a-film1', '--lmg-a-film2', '--lmg-a-film3',
+            '--lmg-a-hover', '--lmg-a-active', '--lmg-a-recess',
+            '--lmg-ink-1', '--lmg-ink-2', '--lmg-ink-3', '--lmg-ink-4', '--lmg-ink-5',
+            '--lmg-ink-onAccent', '--lmg-ink-onLight']
+          vars.forEach(function (k) { root.style.removeProperty(k) })
+          root.removeAttribute('data-lm-glass')
+          root.removeAttribute('data-lmg-float')
+          root.removeAttribute('data-lmg-sheen')
+          document.querySelectorAll('[data-lmg-frame],[data-lmg-sidebar],[data-lmg-sidebar-inner],'
+            + '[data-lmg-center],[data-lmg-main],[data-lmg-conv],[data-lmg-seat],[data-lmg-page],'
+            + '[data-lmg-bottom],[data-lmg-notitle],[data-lmg-card]')
+            .forEach(function (el) {
+              ['data-lmg-frame', 'data-lmg-sidebar', 'data-lmg-sidebar-inner', 'data-lmg-center',
+                'data-lmg-main', 'data-lmg-conv', 'data-lmg-seat', 'data-lmg-page', 'data-lmg-bottom',
+                'data-lmg-notitle', 'data-lmg-card']
+                .forEach(function (k) { el.removeAttribute(k) })
+            })
+        }
+      })
+
+      // 主题在启动后才落到 body 上（也可能中途切换），盯着它同步开关
+      ctx.effect(function () {
+        function attach() {
+          const target = document.body
+          if (!target) return
+          applyAll()
+          if (mo) return
+          mo = new MutationObserver(function () { applyAll() })
+          mo.observe(target, { attributes: true, attributeFilter: ['data-ds-dark-theme'] })
+        }
+        if (document.body) attach()
+        else document.addEventListener('DOMContentLoaded', attach, { once: true })
+        return function () {
+          document.removeEventListener('DOMContentLoaded', attach)
+          if (mo) { mo.disconnect(); mo = null }
+        }
+      })
+
+      // 结构发现补跑：首次渲染、浮层挂载/卸载、窗口缩放
+      ctx.effect(function () {
+        const timers = []
+        const rerun = function () { if (active()) discover() }
+        timers.push(window.setTimeout(rerun, 400))
+        timers.push(window.setTimeout(rerun, 1600))
+        window.addEventListener('resize', rerun)
+
+        // 设置面板是"后来才挂到 #root 旁边"的：不盯着 childList 就永远标记不到它。
+        let pending = 0
+        let watch = null
+        if (document.body) {
+          watch = new MutationObserver(function () {
+            if (!active() || pending) return
+            pending = window.setTimeout(function () {
+              pending = 0
+              discover()
+            }, 150)
+          })
+          watch.observe(document.body, { childList: true, subtree: false })
+        }
+
+        return function () {
+          timers.forEach(function (t) { window.clearTimeout(t) })
+          window.removeEventListener('resize', rerun)
+          if (pending) { window.clearTimeout(pending); pending = 0 }
+          if (watch) watch.disconnect()
+        }
+      })
+
+      window.__LMGlass__ = {
+        get state() { return Object.assign({}, state) },
+        get applied() {
+          return {
+            dark: isDark(),
+            active: active(),
+            theme: state.theme,
+            attr: document.documentElement.getAttribute('data-lm-glass'),
+            singleLayer: document.documentElement.style.getPropertyValue('--lmg-canvas') === 'transparent',
+            frame: !!document.querySelector('[data-lmg-frame]'),
+            sidebar: !!document.querySelector('[data-lmg-sidebar]'),
+            center: !!document.querySelector('[data-lmg-center]'),
+            seat: !!document.querySelector('[data-lmg-seat]'),
+            theme_css: !!document.querySelector('style[data-lm-glass-style]'),
+            panel_css: !!document.querySelector('style[data-lm-glass-ui]'),
+          }
+        },
+        reset: reset,
+        set: set,
+        setTheme: setTheme,
+        discover: discover,
+        reapply: applyAll,
+        open: function () { setOpen(true) },
+        close: function () { setOpen(false) },
+      }
+
+      ctx.slots.inject('shell.overlay', function () {
+        return ctx.slots.register(
+          { name: 'shell.overlay', id: 'lm-glass-console', order: 70 },
+          function () {
+            const shown = useOpen()[0]
+            return h(Panel, { open: shown })
+          },
+        )
+      })
+
+      ctx.slots.inject('sidebar.footer.action', function () {
+        return ctx.slots.register(
+          { name: 'sidebar.footer.action', id: 'lm-glass-toggle', order: 70, label: 'LM Glass' },
+          function () { return h(SideButton) },
+        )
+      })
+
+      return function () { /* effect 已负责清理 */ }
+    }
+
+    exports.name = 'LM-Glass'
+    exports.apply = apply
+    exports.inject = ['slots']
+    return module.exports
+  },
+})

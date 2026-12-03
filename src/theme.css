@@ -1,0 +1,490 @@
+/* ============================================================================
+   LM-Glass · 主题层 v11
+
+   三条已经踩过的坑（写在最前面，别再踩）：
+   ① 不碰 CSS Modules 的 hash 类名 —— 改宿主语义 token 才成立。
+   ② 整个应用只允许「一层」玻璃：--dsw-alias-bg-base 置透明，只由最外层 frame 画。
+   ③ 所有"看起来是表面"的透明度，必须由 --lmg-veil 派生（不要写死 alpha）。
+      v10 把输入条 0.78、代码块 0.5、菜单 0.86 写死了，所以调厚度时它们不动，
+      观感就是"只有画布在动、别处不同步"。
+
+   v11 的派生规则：表面越"实"，系数越大，但都挂在 veil 上：
+     画布        veil
+     卡片/设置卡 clamp(veil + .12)
+     输入条      clamp(veil * 1.8)
+     代码块      clamp(veil * 1.9)
+     菜单/浮层   clamp(veil * 2.0)
+   拖"玻璃厚度"时，这一整套一起动。
+   ========================================================================== */
+
+html[data-lm-glass] {
+  --lmg-base-rgb: 12 16 24;
+  --lmg-side-rgb: 21 25 33;
+  --lmg-edge-rgb: 255 255 255;
+  --lmg-film-rgb: 255 255 255;
+  --lmg-touch-rgb: 255 255 255;
+  --lmg-vignette-rgb: 0 0 0;
+
+  --lmg-veil: .42;
+  --lmg-line: .13;
+  --lmg-radius: 18px;
+  --lmg-blur: 16px;
+  --lmg-bright: 1;
+  --lmg-wall: 1;
+  --lmg-glow: 1;
+  --lmg-sat: 1.06;
+  --lmg-grain: .018;
+  --lmg-input-rgb: 46 56 72;
+
+  --lmg-a-vig: .30;
+  --lmg-a-film1: .045;
+  --lmg-a-film2: .06;
+  --lmg-a-film3: .075;
+  --lmg-a-hover: .07;
+  --lmg-a-active: .11;
+  --lmg-a-recess: .5;
+
+  --lmg-bg1: #070a10;
+  --lmg-bg2: #0d121a;
+  --lmg-a1: #4f8ff7;
+  --lmg-a2: #8b5cf6;
+
+  --lmg-ink-1: #f3f7fd;
+  --lmg-ink-2: #cfd9e7;
+  --lmg-ink-3: #a8b5c7;
+  --lmg-ink-4: #95a3b6;
+  --lmg-ink-5: #7d8a9e;
+  --lmg-ink-onAccent: #ffffff;
+  --lmg-ink-onLight: #0b0f16;
+
+  /* 磨砂颗粒：2px 网格 + 0.5px 半径 —— 细到看不出"点"，只看到雾 */
+  --lmg-grain-layer: radial-gradient(
+    rgb(var(--lmg-edge-rgb) / var(--lmg-grain)) .5px,
+    transparent 1px
+  );
+
+  color-scheme: dark;
+}
+
+/* ── 壁纸 ─────────────────────────────────────────────────────────────────── */
+html[data-lm-glass] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    /* 四角压暗 */
+    radial-gradient(130% 100% at 50% 0%, transparent 46%,
+      rgb(var(--lmg-vignette-rgb) / var(--lmg-a-vig)) 100%),
+    /* 波纹团：大、软、互相干涉 → 液态波纹的观感 */
+    radial-gradient(46% 34% at 26% 28%,
+      color-mix(in srgb, var(--lmg-a1) calc(38% * var(--lmg-glow)), transparent), transparent 68%),
+    radial-gradient(40% 30% at 76% 64%,
+      color-mix(in srgb, var(--lmg-a2) calc(30% * var(--lmg-glow)), transparent), transparent 70%),
+    radial-gradient(34% 44% at 52% 14%,
+      color-mix(in srgb, var(--lmg-a1) calc(24% * var(--lmg-glow)), transparent), transparent 72%),
+    radial-gradient(30% 26% at 12% 82%,
+      color-mix(in srgb, var(--lmg-a2) calc(26% * var(--lmg-glow)), transparent), transparent 70%),
+    radial-gradient(56% 40% at 40% 52%,
+      color-mix(in srgb, var(--lmg-a1) calc(18% * var(--lmg-glow)), transparent), transparent 74%),
+    linear-gradient(168deg, var(--lmg-bg1) 0%, var(--lmg-bg2) 52%, var(--lmg-bg1) 100%);
+  /* 波纹动画只动 transform：走 GPU 合成，不重绘、不掉帧（绝不用 filter: blur）。 */
+  transform: scale(1.2);
+  animation: lmg-wave 64s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes lmg-wave {
+  0%   { transform: translate3d(-3%, -2%, 0) scale(1.18) rotate(-1.6deg); }
+  50%  { transform: translate3d(1.5%, 2%, 0) scale(1.26) rotate(1.4deg); }
+  100% { transform: translate3d(4%, -1.5%, 0) scale(1.14) rotate(-2deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-lm-glass] body::before { animation: none; }
+}
+
+/* ── 画布 + 全套表面 token ───────────────────────────────────────────────── */
+html[data-lm-glass] body {
+  /* 滚动条彻底不渲染：--dsh-scrollbar-width = 0 → ::-webkit-scrollbar 宽 0。
+     竖向那根、底部横向那根都消失，也不会再占 gutter 的位。 */
+  --dsh-scrollbar-width: 0px;
+  --dsh-scrollbar-track-margin: 0px;
+  --dsh-scrollbar-thumb-border: 0px;
+
+  /* 侧栏内容左右留白：宿主的 --dsh-sidebar-inline-padding 是声明在 SidebarRoot
+     自己身上的（body 级覆盖不到），所以这里挂在结构发现打出的标记上。 */
+  --dsw-alias-bg-base: var(--lmg-canvas, rgb(var(--lmg-base-rgb) / var(--lmg-veil)));
+  --dsw-alias-bg-document-preview: var(--lmg-canvas, rgb(var(--lmg-base-rgb) / var(--lmg-veil)));
+
+  /* 侧栏底恒等于画布：顶栏/侧栏/对话区天然同色 */
+  --dsw-specific-sidebar-fill: transparent;
+
+  /* ── 抬起面（膜）：气泡 / 行 / 选中态 ── */
+  --dsw-alias-bg-layer-1: rgb(var(--lmg-film-rgb) / var(--lmg-a-film1));
+  --dsw-alias-bg-layer-2: rgb(var(--lmg-film-rgb) / var(--lmg-a-film2));
+  --dsw-alias-bg-layer-3: rgb(var(--lmg-film-rgb) / var(--lmg-a-film3));
+  --dsw-alias-bg-module-platform: rgb(var(--lmg-film-rgb) / var(--lmg-a-film1));
+  --dsw-alias-bg-multi-select: rgb(var(--lmg-film-rgb) / var(--lmg-a-film2));
+  --dsw-alias-bg-skeleton: rgb(var(--lmg-film-rgb) / var(--lmg-a-film1));
+  --dsw-specific-tip: rgb(var(--lmg-film-rgb) / var(--lmg-a-film1));
+  --dsw-specific-selector: rgb(var(--lmg-film-rgb) / var(--lmg-a-film2));
+
+  /* 卡片 / 设置卡：veil + .2 —— 内容表面永远比画布实一档，且随厚度同步 */
+  --dsw-alias-card-fill: rgb(var(--lmg-base-rgb) / clamp(.2, calc(var(--lmg-veil) + .02), .82));
+  --dsw-alias-card-fill-hover: rgb(var(--lmg-base-rgb) / clamp(.35, calc(var(--lmg-veil) + .28), .97));
+  --dsw-alias-card-tile-fill: rgb(var(--lmg-film-rgb) / var(--lmg-a-film2));
+  --dsw-alias-settings-card-fill: rgb(var(--lmg-base-rgb) / clamp(.3, calc(var(--lmg-veil) + .2), .95));
+  --dsw-alias-settings-card-stroke: rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * .9));
+
+  /* 下沉面：代码块 —— 用**配色基色**（不是纯黑）。
+     v13 用 vignette(纯黑) 做底 → 代码块变成一块死黑，跟主题配色完全脱节。 */
+  --dsw-alias-markdown-code-block: rgb(var(--lmg-base-rgb) / clamp(.9, calc(var(--lmg-veil) * 2.4), 1));
+  --dsw-alias-markdown-code-block-banner: rgb(var(--lmg-base-rgb) / clamp(.3, calc(var(--lmg-veil) + .2), .95));
+  --dsw-alias-markdown-inline-code: rgb(var(--lmg-vignette-rgb) / clamp(.2, calc(var(--lmg-veil) + .1), .66));
+  --dsw-alias-markdown-tag: rgb(var(--lmg-film-rgb) / var(--lmg-a-film2));
+  --dsw-alias-markdown-citation: rgb(var(--lmg-film-rgb) / var(--lmg-a-film1));
+  --dsw-alias-markdown-placeholder: rgb(var(--lmg-film-rgb) / var(--lmg-a-film1));
+  --dsw-alias-markdown-code-segment-selected: rgb(var(--lmg-film-rgb) / var(--lmg-a-film2));
+  --dsw-alias-markdown-code-segment-unselected: rgb(var(--lmg-film-rgb) / var(--lmg-a-film1));
+  --dsw-alias-turn-trigger-bg: rgb(var(--lmg-film-rgb) / var(--lmg-a-film1));
+  --dsw-alias-turn-trigger-bg-hover: rgb(var(--lmg-touch-rgb) / var(--lmg-a-hover));
+  --dsw-alias-json-tree-hover: rgb(var(--lmg-touch-rgb) / .05);
+
+  /* 输入条 —— veil × 1.9（≥0.35） */
+  --dsw-specific-input-major: rgb(var(--lmg-input-rgb) / var(--lmg-input-alpha, .55));
+  --dsw-specific-login-input: rgb(var(--lmg-base-rgb) / clamp(.32, calc(var(--lmg-veil) * 1.7), .94));
+  --dsw-specific-file-upload-track: rgb(var(--lmg-edge-rgb) / .10);
+
+  /* 气泡 */
+  --dsw-specific-bubble: rgb(var(--lmg-film-rgb) / var(--lmg-a-film3));
+  --dsw-specific-bubble-highlight: rgb(var(--lmg-film-rgb) / calc(var(--lmg-a-film3) * 1.5));
+
+  /* 浮层 —— veil × 2.1（≥0.5）。bg-overlay 是弹层/设置窗的内层底，
+     之前给到 84% 太实，叠在覆盖页上就成了实心板 → 降到 55%。 */
+  --dsw-alias-bg-overlay: rgb(var(--lmg-base-rgb) / clamp(.35, calc(var(--lmg-veil) * 1.4), .8));
+  --dsw-menu-surface-fill: rgb(var(--lmg-base-rgb) / clamp(.5, calc(var(--lmg-veil) * 2.1), .97));
+  --dsw-specific-menu: var(--dsw-menu-surface-fill);
+  --dsw-alias-menu-group-header-fill: rgb(var(--lmg-base-rgb) / clamp(.45, calc(var(--lmg-veil) * 2.1), .96));
+  --dsw-alias-hovercard-bg: rgb(var(--lmg-base-rgb) / clamp(.4, calc(var(--lmg-veil) * 2), .95));
+  --dsw-alias-tooltip-bg: rgb(var(--lmg-base-rgb) / clamp(.4, calc(var(--lmg-veil) * 2), .95));
+  --dsw-alias-toast-bg: rgb(var(--lmg-base-rgb) / clamp(.4, calc(var(--lmg-veil) * 2), .95));
+  --dsw-alias-bg-mask-1: rgb(4 6 10 / .18);
+  --dsw-alias-bg-mask-2: rgb(4 6 10 / .12);
+  --dsw-alias-bg-mask-3: rgb(3 5 8 / .34);
+  --dsw-alias-bg-mask-drop: rgb(4 6 10 / .5);
+
+  /* ── 描边 ── */
+  --dsw-alias-border-l1: rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * .45));
+  --dsw-alias-border-l2: rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * .8));
+  --dsw-alias-border-l2-darkmode-thin: rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * .7));
+  --dsw-alias-border-l3: rgb(var(--lmg-edge-rgb) / var(--lmg-line));
+  --dsw-alias-border-l4: rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * 1.5));
+  --dsw-alias-border-inverted: rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * .6));
+  --dsw-alias-border-inverted2: rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * 1.1));
+  --dsw-alias-border-selected: var(--lmg-a1);
+  --dsw-elevation-stroke-color: rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * .9));
+
+  /* ── 文字 ── */
+  --dsw-alias-label-primary: var(--lmg-ink-1);
+  --dsw-alias-label-primary-bluish: var(--lmg-ink-1);
+  --dsw-alias-label-primary-dimmed: var(--lmg-ink-1);
+  --dsw-alias-label-secondary: var(--lmg-ink-2);
+  --dsw-alias-label-tertiary: var(--lmg-ink-3);
+  --dsw-alias-label-caption: var(--lmg-ink-4);
+  --dsw-alias-label-dimmed: var(--lmg-ink-5);
+  --dsw-alias-label-on-color: var(--lmg-ink-onAccent);
+  --dsw-alias-label-primary-inverted: var(--lmg-ink-onLight);
+  --dsw-alias-label-primary-foreground: var(--lmg-ink-onAccent);
+  --dsw-alias-label-shimmer: color-mix(in srgb, var(--lmg-ink-1) 42%, transparent);
+  --dsw-alias-menu-icon: var(--lmg-ink-2);
+
+  /* ── 交互态 ── */
+  --dsw-alias-interactive-bg-hover: rgb(var(--lmg-touch-rgb) / var(--lmg-a-hover));
+  --dsw-alias-interactive-bg-active: rgb(var(--lmg-touch-rgb) / var(--lmg-a-active));
+  --dsw-alias-interactive-bg-hover-solid: rgb(var(--lmg-touch-rgb) / calc(var(--lmg-a-active) * 1.2));
+  --dsw-alias-interactive-bg-hover-accent: rgb(var(--lmg-touch-rgb) / calc(var(--lmg-a-active) * 2));
+  --dsw-alias-interactive-bg-hover-danger: rgb(242 90 90 / .16);
+
+  /* ── 强调色 ── */
+  --dsw-alias-brand-primary: var(--lmg-a1);
+  --dsw-alias-brand-primary-invert: var(--lmg-ink-onLight);
+  --dsw-alias-brand-primary-new-colorprimary-new-color: var(--lmg-a1);
+  --dsw-alias-brand-text: var(--lmg-ink-1);
+  --dsw-alias-state-business-primary: var(--lmg-a1);
+  --dsw-alias-state-business-tertiary: color-mix(in srgb, var(--lmg-a1) 24%, transparent);
+  --dsw-alias-button-primary-fill: var(--lmg-a1);
+  --dsw-alias-button-primary-hover: color-mix(in srgb, var(--lmg-a1) 84%, var(--lmg-ink-1));
+  --dsw-alias-button-primary-dimmed: rgb(var(--lmg-film-rgb) / var(--lmg-a-film2));
+  --dsw-alias-button-info-fill: var(--lmg-a1);
+  --dsw-alias-button-info-hover: color-mix(in srgb, var(--lmg-a1) 82%, #ffffff);
+  --dsw-alias-link: color-mix(in srgb, var(--lmg-a1) 76%, var(--lmg-ink-1));
+  --dsw-alias-trajectory-accent: var(--lmg-a1);
+  --dsw-alias-toast-action: color-mix(in srgb, var(--lmg-a1) 76%, var(--lmg-ink-1));
+
+  /* 次级按钮 */
+  --dsw-alias-button-floating-fill: rgb(var(--lmg-film-rgb) / var(--lmg-a-film2));
+  --dsw-alias-button-floating-hover: rgb(var(--lmg-touch-rgb) / var(--lmg-a-active));
+  --dsw-alias-button-elevated-fill: rgb(var(--lmg-film-rgb) / var(--lmg-a-film2));
+  --dsw-alias-button-ghost-active-fill: rgb(var(--lmg-film-rgb) / var(--lmg-a-film3));
+  --dsw-alias-button-ghost-active-hover: rgb(var(--lmg-touch-rgb) / calc(var(--lmg-a-active) * 1.2));
+  --dsw-alias-button-ghost-active-border: rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * 1.6));
+  --dsw-alias-button-contrast-fill: var(--lmg-a1);
+  --dsw-alias-switch-thumb: #ffffff;
+
+  /* 工具栏 / 窗口控制按钮：宿主深色值是"灰 50%"，在玻璃上就是一块死灰。
+     压到几乎透明，只保留悬停反馈。 */
+  --dsw-alias-button-tool-bar-fill: rgb(var(--lmg-film-rgb) / .03);
+  --dsw-alias-button-tool-bar-hover: rgb(var(--lmg-touch-rgb) / calc(var(--lmg-a-active) * .9));
+  --dsw-alias-button-tool-bar-fill-invisible: transparent;
+
+  /* 侧栏导航选中 */
+  --dsw-specific-sidebar-nav-item-active: rgb(var(--lmg-film-rgb) / var(--lmg-a-film2));
+  --dsw-specific-sidebar-nav-item-active-accent: rgb(var(--lmg-film-rgb) / var(--lmg-a-film3));
+  --dsw-specific-sidebar-right-flash: color-mix(in srgb, var(--lmg-a1) 55%, transparent);
+  --dsw-specific-guide-hero: rgb(var(--lmg-film-rgb) / var(--lmg-a-film1));
+
+  /* 滚动条 token 仍给（有些组件读它做光条），但宽度已为 0，不会渲染 */
+  --dsw-alias-scrollbar-bg-l1: rgb(var(--lmg-edge-rgb) / .0);
+  --dsw-alias-scrollbar-hover-l1: rgb(var(--lmg-edge-rgb) / .28);
+  --dsw-alias-scrollbar-bg-l2: rgb(var(--lmg-edge-rgb) / .0);
+  --dsw-alias-scrollbar-hover-l2: rgb(var(--lmg-edge-rgb) / .28);
+
+  /* 状态色 */
+  --dsw-alias-state-success-tertiary: color-mix(in srgb, var(--dsw-static-green-500) 22%, transparent);
+  --dsw-alias-state-warn-tertiary: color-mix(in srgb, var(--dsw-static-amber-500) 20%, transparent);
+  --dsw-alias-state-idle-primary: rgb(var(--lmg-edge-rgb) / .22);
+
+  /* 圆角 */
+  --dsw-radius-xs: calc(var(--lmg-radius) * .22);
+  --dsw-radius-sm: calc(var(--lmg-radius) * .45);
+  --dsw-radius-md: calc(var(--lmg-radius) * .66);
+  --dsw-radius-lg: calc(var(--lmg-radius) * .88);
+  --dsw-radius-xl: calc(var(--lmg-radius) * 1.1);
+  --dsw-radius-panel: calc(var(--lmg-radius) * 1.5);
+
+  /* 浮起阴影 —— 强度全部由「全局阴影」这一个旋钮驱动（0-100 → 0-1） */
+  --dsw-elevation-soft:
+    0 0 0 .5px rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * .8)),
+    0 12px 34px -18px rgb(0 0 0 / calc(var(--lmg-shadow) * .8)),
+    inset 0 1px 0 rgb(var(--lmg-film-rgb) / calc(var(--lmg-line) * .55));
+  --dsw-elevation-panel:
+    0 0 0 .5px rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * .9)),
+    0 18px 48px -22px rgb(0 0 0 / calc(var(--lmg-shadow) * .85)),
+    inset 0 1px 0 rgb(var(--lmg-film-rgb) / calc(var(--lmg-line) * .6));
+  --dsw-elevation-prominent:
+    0 0 0 .5px rgb(var(--lmg-edge-rgb) / var(--lmg-line)),
+    0 22px 60px -24px rgb(0 0 0 / calc(var(--lmg-shadow) * .9)),
+    inset 0 1px 0 rgb(var(--lmg-film-rgb) / calc(var(--lmg-line) * .7));
+
+  /* 悬浮几何（14:12 那版的数值）：外扩 12 / 缝 12 / 双侧短投影 ——
+     这套组合是唯一实测"竖条消失"的，不要随意改。 */
+  --lmg-seam: 12px;
+  --lmg-gap: 12px;
+  --lmg-shadow: 0.5;
+}
+
+/* ── 结构层 ─────────────────────────────────────────────────────────────── */
+
+/* 画布层：结构发现成功时 --lmg-canvas = transparent（画布让位给悬浮片），
+   失败时回落到玻璃色（不至于整个界面只剩壁纸）。
+   —— 这是上一版的做法，已按你的选择回滚回来。 */
+/* 画布层：**不铺颗粒**。悬浮模式下画布虽然透明，但如果这一层还带着 grain 点阵，
+   整个窗口就会蒙上一层 2px 细点（"背景有很细微的颗粒"就是这么来的）。
+   颗粒只留给卡片，靠「磨砂度」调节。 */
+html[data-lm-glass] [data-lmg-frame] {
+  background: var(--lmg-canvas, rgb(var(--lmg-base-rgb) / var(--lmg-veil))) !important;
+  background-size: auto !important;
+  /* 第二行（状态栏那一行）直接压成 0 高度：它的内容其实住在主面板内部，
+     这一行空着会撑出 20-30px 的空白 —— 底部间距就是这么来的。
+     用 grid 行定义来压，比给子元素设 max-height 可靠（不依赖底部行被识别）。 */
+  grid-template-rows: minmax(0, 1fr) 0px !important;
+}
+
+/* 标题栏区域里被识别出来的小元素（窗口控制按钮那一块的底）：一律清底，
+   让壁纸直接透上来，图标保持可见。 */
+html[data-lm-glass] [data-lmg-notitle] {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+
+/* 复位宿主重复上色，并**去掉列边框**：
+   宿主 .sidebarCol 上有一条真实的 0.5px 右边框（border-l3）——那才是"竖条"
+   的硬来源之一：它不随任何滑块变化，所以看起来"滑块没效果"。 */
+html[data-lm-glass] [data-lmg-sidebar],
+html[data-lm-glass] [data-lmg-sidebar-inner],
+html[data-lm-glass] [data-lmg-center],
+html[data-lm-glass] [data-lmg-main],
+html[data-lm-glass] [data-lmg-conv] {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+/* 侧栏内容左右留白：8 → 14（更宽），解决"内容顶到边"。
+   SidebarRoot 把 --dsh-sidebar-inline-padding 声明在自己身上，所以只能
+   挂在结构发现打出的标记上，body 级覆盖不到。 */
+html[data-lm-glass] [data-lmg-sidebar-inner] {
+  --dsh-sidebar-inline-padding: calc(8px + 6px);
+  /* 滚动条宽度已清零，但 scrollbar-gutter:stable 仍会预留一条占位，
+     表现为右侧莫名多出 16px（左右留白不对称、内容顶边）。 */
+  scrollbar-gutter: auto !important;
+}
+
+/* 外框里的**杂项子元素**（拖动手柄 handle、浮层容器等）：一律清底。
+   这些元素自带一条 8px 左右的窄背景，正好落在两片之间，看起来就是
+   "一条删不掉的暗带/竖条"，而且它们不读 --lmg-shadow，所以怎么拖阴影
+   滑块都没反应。 */
+html[data-lm-glass] [data-lmg-frame] > *:not([data-lmg-sidebar]):not([data-lmg-center]):not([data-lmg-bottom]) {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  outline: 0 !important;
+}
+
+/* 两片悬浮：**无条件生效**。几何恢复成 14:12 那版（实测"竖条消失"的唯一组合）：
+   外距左右各 8、侧栏向右外扩 12、两块之间 12px 缝、双侧短投影压缝。 */
+html[data-lm-glass] [data-lmg-sidebar] {
+  position: relative;
+  z-index: 2;
+  margin: 8px calc(var(--lmg-seam) * -1) 2px 8px;
+  /* 侧栏内容右侧补 10px：宿主的 inline padding 只在左侧生效，
+     不补的话内容会贴到右边缘。 */
+  padding-right: 10px !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-radius: calc(var(--lmg-radius) * .85);
+  background: rgb(var(--lmg-base-rgb) / var(--lmg-veil)) !important;
+  box-shadow:
+    calc(var(--lmg-gap) / 2) 0 14px -6px rgb(0 0 0 / var(--lmg-shadow)),
+    0 10px 22px -16px rgb(0 0 0 / calc(var(--lmg-shadow) * .5)) !important;
+}
+
+html[data-lm-glass] [data-lmg-center] {
+  position: relative;
+  z-index: 1;
+  /* 左缘 = seam + gap，与侧栏右缘（= seam）隔开 gap */
+  margin: 8px 8px 2px calc(var(--lmg-seam) + var(--lmg-gap));
+  border: 0 !important;
+  border-radius: calc(var(--lmg-radius) * .85);
+  background: rgb(var(--lmg-base-rgb) / var(--lmg-veil)) !important;
+  box-shadow:
+    calc(var(--lmg-gap) / -2) 0 14px -6px rgb(0 0 0 / var(--lmg-shadow)),
+    0 10px 22px -16px rgb(0 0 0 / calc(var(--lmg-shadow) * .5)) !important;
+}
+
+/* 磨砂颗粒：已移除。
+   2px 重复点阵无论怎么画，看起来都是规则格子而不是噪声，而且全屏一层本身就贵。
+   质感改为由「描边 + 玻璃厚度」表达，不再有颗粒层。 */
+
+/* 模糊 = 0 时把所有 backdrop-filter 摘掉：窗口拖动/滚动时不再整片重算 */
+html[data-lm-glass][data-lmg-noblur] pre,
+html[data-lm-glass][data-lmg-noblur] [data-composer-card],
+html[data-lm-glass][data-lmg-noblur] [data-lmg-card],
+html[data-lm-glass][data-lmg-noblur] [data-lmg-conv] :has(> pre) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 单侧关闭悬浮：那一块变成"贴着画布的一块" —— 无外距、无圆角、无投影，
+   自己画画布同款玻璃，所以看不出边界。 */
+html[data-lm-glass][data-lmg-nolfloat] [data-lmg-sidebar] {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: rgb(var(--lmg-base-rgb) / var(--lmg-veil)) !important;
+}
+
+html[data-lm-glass][data-lmg-norfloat] [data-lmg-center] {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: rgb(var(--lmg-base-rgb) / var(--lmg-veil)) !important;
+}
+
+/* 底部那一行（状态栏所在行）：铺同一层玻璃，并且**压掉多余高度** ——
+   它内容为空时仍会撑出一整条空白，那就是你看到的"底部间距太大"。 */
+html[data-lm-glass] [data-lmg-bottom] {
+  margin: 0;
+  padding: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  overflow: hidden !important;
+  border-radius: calc(var(--lmg-radius) * .85);
+  background: rgb(var(--lmg-base-rgb) / var(--lmg-veil)) !important;
+}
+
+/* 液态玻璃：同样的几何 + 一圈强调色外发光 */
+/* 液态玻璃：**继承同一套小投影**（不要在这里另写一份大的，否则三个主题
+   的阴影表现会不一致 —— 实测就是只有两个主题出现大暗带）+ 一圈外发光。 */
+html[data-lm-glass='liquid'] [data-lmg-sidebar],
+html[data-lm-glass='liquid'] [data-lmg-center] {
+  box-shadow:
+    calc(var(--lmg-gap) / 2) 0 14px -6px rgb(0 0 0 / var(--lmg-shadow)),
+    0 0 40px -18px color-mix(in srgb, var(--lmg-a1) 62%, transparent) !important;
+}
+
+/* 代码块容器（pre 的直接父）：它自己才是那个带底的卡片。
+   给它半透明 + 同一套模糊，否则模糊的是它背后一层平色，永远看不出磨砂。 */
+html[data-lm-glass] [data-lmg-conv] :has(> pre) {
+  background: rgb(var(--lmg-base-rgb) / clamp(.42, calc(var(--lmg-veil) * 1.5), .88)) !important;
+  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.2);
+  backdrop-filter: blur(var(--lmg-blur)) saturate(1.2);
+}
+
+/* 对话区的卡片（工具调用卡 / 文件变更卡 …）：统一加磨砂。
+   这类卡片自己有底，模糊加在 pre 上永远看不见 —— 必须加在卡片本身。
+   blur = 0 时由 [data-lmg-noblur] 整条摘掉，零开销。 */
+html[data-lm-glass] [data-lmg-card] {
+  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--lmg-blur)) saturate(1.15);
+}
+
+/* 代码块：自带一层底 + 模糊（跟随面板的「模糊」滑块）。
+   shiki.css 只定义了 --shiki-background 这个变量，真正上色由组件负责；
+   组件若不画，pre 就是全透明 —— 这就是"代码区域完全透明"的来源。
+   所以这里直接给 pre 一个底（跟随配色，不是死黑）。 */
+html[data-lm-glass] pre {
+  background: rgb(var(--lmg-base-rgb) / clamp(.9, calc(var(--lmg-veil) * 2.4), 1)) !important;
+  border-radius: calc(var(--lmg-radius) * .5);
+  -webkit-backdrop-filter: blur(min(var(--lmg-blur), 10px)) saturate(1.25);
+  backdrop-filter: blur(min(var(--lmg-blur), 10px)) saturate(1.25);
+}
+
+/* 设置窗口：**直接命中宿主的公开属性**，不依赖 JS 打标记 ——
+   这样窗口一出现就是正确样式，不会"闪两下"。
+   也**不加 backdrop-filter**：面板内部已有自己的容器底，再叠模糊会和它们
+   合成出伪影（左上角那块灰就是这么做出来的）。参考插件的做法同样只设
+   background-color。 */
+html[data-lm-glass] [data-shortcut-modal="settings"] {
+  background-color: rgb(var(--lmg-base-rgb) / var(--lmg-page-alpha, .3)) !important;
+}
+
+/* 设置窗口外的**遮罩层**不再做模糊（已按你的要求去掉整套设置页模糊） */
+
+/* 输入条：唯一值得付模糊代价的滚动表面 */
+html[data-lm-glass] [data-composer-card] {
+  /* 输入框磨砂：直接吃面板的「模糊」滑块（0 = 不糊、也没有合成开销） */
+  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--lmg-blur)) saturate(1.15);
+  border: 1px solid rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * .9)) !important;
+}
+
+/* 输入条座位渐隐带 */
+html[data-lm-glass] [data-lmg-seat] {
+  background: linear-gradient(
+    180deg,
+    rgb(var(--lmg-base-rgb) / 0) 0px,
+    rgb(var(--lmg-base-rgb) / var(--lmg-veil)) 36px
+  ) !important;
+}
+
+/* 焦点环 / 选区 */
+html[data-lm-glass] :focus-visible {
+  outline-color: color-mix(in srgb, var(--lmg-a1) 70%, transparent);
+}
+
+html[data-lm-glass] ::selection {
+  background: color-mix(in srgb, var(--lmg-a1) 38%, transparent);
+}

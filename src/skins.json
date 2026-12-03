@@ -1,0 +1,104 @@
+{
+  "dark": {
+    "label": "深色玻璃",
+    "desc": "默认。半透深色磨砂，长时间看不累。",
+    "veil": 0.42,
+    "edge": "255 255 255",
+    "film": "255 255 255",
+    "touch": "255 255 255",
+    "vignette": "0 0 0",
+    "wall": 1.3,
+    "glow": 1,
+    "sat": 1.06,
+    "blur": 0,
+    "line": 0.13,
+    "grain": 0,
+    "invert": false,
+    "alpha": {
+      "vig": 0.24,
+      "film1": 0.045,
+      "film2": 0.06,
+      "film3": 0.075,
+      "hover": 0.07,
+      "active": 0.11,
+      "recess": 0.5
+    },
+    "ink": {
+      "1": "#ffffff",
+      "2": "#e6edf6",
+      "3": "#c6d0de",
+      "4": "#b4bfd0",
+      "5": "#93a0b2",
+      "onAccent": "#ffffff",
+      "onLight": "#0b0f16"
+    }
+  },
+  "clear": {
+    "label": "纯透明",
+    "desc": "极低不透明度，壁纸辉光几乎直出；模糊度可调。",
+    "veil": 0.3,
+    "edge": "255 255 255",
+    "film": "255 255 255",
+    "touch": "255 255 255",
+    "vignette": "0 0 0",
+    "wall": 1.32,
+    "glow": 1,
+    "sat": 1.02,
+    "blur": 0,
+    "line": 0.14,
+    "grain": 0,
+    "invert": false,
+    "alpha": {
+      "vig": 0.22,
+      "film1": 0.04,
+      "film2": 0.055,
+      "film3": 0.07,
+      "hover": 0.07,
+      "active": 0.11,
+      "recess": 0.46
+    },
+    "ink": {
+      "1": "#ffffff",
+      "2": "#e9eff7",
+      "3": "#cbd5e3",
+      "4": "#bac5d4",
+      "5": "#9ba8b8",
+      "onAccent": "#ffffff",
+      "onLight": "#0b0f16"
+    }
+  },
+  "liquid": {
+    "label": "液态玻璃",
+    "desc": "高饱和 + 强调色外发光 + 壁纸缓慢流动。",
+    "veil": 0.42,
+    "edge": "255 255 255",
+    "film": "255 255 255",
+    "touch": "255 255 255",
+    "vignette": "0 0 0",
+    "wall": 1.32,
+    "glow": 1.05,
+    "sat": 1.3,
+    "blur": 0,
+    "line": 0.16,
+    "grain": 0,
+    "invert": false,
+    "alpha": {
+      "vig": 0.26,
+      "film1": 0.05,
+      "film2": 0.065,
+      "film3": 0.085,
+      "hover": 0.09,
+      "active": 0.13,
+      "recess": 0.52
+    },
+    "ink": {
+      "1": "#ffffff",
+      "2": "#e9eff8",
+      "3": "#cbd6e4",
+      "4": "#bac6d5",
+      "5": "#9ba9b9",
+      "onAccent": "#ffffff",
+      "onLight": "#0b0f16"
+    }
+  }
+}

@@ -1,0 +1,486 @@
+/* ============================================================================
+   LM-Glass · 设置面板 & 侧栏按钮
+
+   面板是"皮肤自己的界面"，所以按宿主的 token 取色，深浅主题都不会突兀；
+   但它自身要够实（0.72 + 26px 模糊），否则在辉光上读不清。
+   ========================================================================== */
+
+.lmg-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 960;
+  width: 336px;
+  max-width: calc(100vw - 24px);
+  max-height: min(78vh, 720px);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+  background: rgb(var(--lmg-base-rgb, 18 23 32) / .84);
+  border: 1px solid rgb(var(--lmg-edge-rgb, 255 255 255) / .16);
+  /* 面板本身不再做 backdrop-filter：这一层悬浮在整块界面上，每帧都要重新采样
+     下方内容，是"整页都卡"的主要来源之一。背景已经 84% 不透明，模糊了也看不出。 */
+  box-shadow:
+    0 24px 64px -28px rgb(0 0 0 / .92),
+    0 0 0 .5px rgb(255 255 255 / .06),
+    inset 0 1px 0 rgb(255 255 255 / .12);
+  color: var(--dsw-alias-label-primary, #f1f5fb);
+  font-family: var(--dsw-font-family, system-ui, sans-serif);
+  font-size: 12.5px;
+  line-height: 1.6;
+  letter-spacing: 0;
+  /* 隐藏用 visibility + opacity，不用 display，保留过渡 */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(.98);
+  transform-origin: 100% 100%;
+  transition:
+    opacity .22s cubic-bezier(.22, 1, .36, 1),
+    transform .28s cubic-bezier(.22, 1, .36, 1),
+    visibility 0s linear .28s;
+}
+
+.lmg-dock.open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+/* 拖动时不要过渡，否则跟手会"追" */
+.lmg-dock[data-dragging] {
+  transition: none;
+}
+
+/* ── 标题栏（拖动热区）── */
+.lmg-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 0 0 auto;
+  height: 46px;
+  padding: 0 8px 0 15px;
+  border-bottom: 1px solid rgb(255 255 255 / .09);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lmg-head:active {
+  cursor: grabbing;
+}
+
+.lmg-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: rgb(255 255 255 / .3);
+  transition: background .2s, box-shadow .2s;
+}
+
+.lmg-dot.on {
+  background: #34d399;
+  box-shadow: 0 0 10px -1px rgb(52 211 153 / .9);
+}
+
+.lmg-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+
+.lmg-sp {
+  flex: 1 1 auto;
+}
+
+.lmg-x {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--dsw-alias-label-tertiary, #9dabbe);
+  cursor: pointer;
+  transition: color .18s, background .18s;
+}
+
+.lmg-x:hover {
+  color: var(--dsw-alias-label-primary, #f3f7fd);
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .14);
+}
+
+/* ── 内容区 ── */
+.lmg-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.lmg-body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.lmg-body::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgb(var(--lmg-edge-rgb, 255 255 255) / .2);
+}
+
+/* 开关行 */
+.lmg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary, #c7d2e1);
+}
+
+.lmg-btn {
+  appearance: none;
+  height: 28px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--lmg-a1) 55%, transparent);
+  border-radius: 999px;
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--lmg-a1) 48%, transparent),
+    color-mix(in srgb, var(--lmg-a1) 26%, transparent));
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: filter .18s, background .18s, border-color .18s;
+}
+
+.lmg-btn:hover {
+  filter: brightness(1.12);
+}
+
+.lmg-btn.off {
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .1);
+  border-color: rgb(var(--lmg-edge-rgb, 255 255 255) / .2);
+  color: var(--dsw-alias-label-secondary, #c7d2e1);
+}
+
+/* 滑块 */
+.lmg-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lmg-slider > label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-tertiary, #9dabbe);
+}
+
+.lmg-slider > label > span:last-child {
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-secondary, #c7d2e1);
+}
+
+.lmg-slider > input[type='range'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.lmg-slider > input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(var(--lmg-edge-rgb, 255 255 255) / .22);
+}
+
+.lmg-slider > input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #e6edf6);
+  box-shadow: 0 0 0 1px rgb(var(--lmg-edge-rgb, 255 255 255) / .55), 0 2px 6px rgb(0 0 0 / .35);
+  transition: transform .15s;
+}
+
+.lmg-slider > input[type='range']:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.lmg-slider > input[type='range']:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--lmg-a1) 70%, transparent);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+/* 配色 */
+.lmg-lab {
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-tertiary, #9dabbe);
+}
+
+.lmg-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+
+.lmg-sw {
+  appearance: none;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  background:
+    linear-gradient(142deg, rgb(6 8 12) 0%, rgb(6 8 12) 30%, var(--sw1) 70%, var(--sw2) 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16);
+  transition: transform .2s cubic-bezier(.22, 1, .36, 1), box-shadow .2s;
+}
+
+.lmg-sw:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.lmg-sw.on {
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 255 255 / .95),
+    0 0 16px -6px var(--sw1);
+}
+
+.lmg-sw:focus-visible {
+  outline: 2px solid rgb(255 255 255 / .7);
+  outline-offset: 2px;
+}
+
+/* 底部说明 + 重置 */
+.lmg-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 10px 16px 13px;
+  border-top: 1px solid rgb(255 255 255 / .08);
+  color: var(--dsw-alias-label-caption, #8b99ac);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.lmg-foot .lmg-note {
+  flex: 1 1 auto;
+}
+
+.lmg-reset {
+  appearance: none;
+  flex: 0 0 auto;
+  height: 22px;
+  padding: 0 10px;
+  border: 1px solid rgb(var(--lmg-edge-rgb, 255 255 255) / .2);
+  border-radius: 999px;
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .08);
+  color: var(--dsw-alias-label-secondary, #cfd9e7);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: background .18s, color .18s;
+}
+
+.lmg-reset:hover {
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .16);
+  color: var(--dsw-alias-label-primary, #f3f7fd);
+}
+
+/* 浅色主题提示（皮肤只在深色底上成立） */
+.lmg-hint {
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #f59e0b 16%, transparent);
+  border: 1px solid color-mix(in srgb, #f59e0b 34%, transparent);
+  color: #f6d9a4;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* ── 侧栏底部按钮 ── */
+.lmg-side {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgb(var(--lmg-edge-rgb, 255 255 255) / .2);
+  border-radius: 999px;
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .12);
+  color: var(--dsw-alias-label-primary, #f3f7fd);
+  font-family: var(--dsw-font-family, system-ui, sans-serif);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, color .2s, transform .22s cubic-bezier(.22, 1, .36, 1);
+}
+
+.lmg-side:hover {
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .2);
+  border-color: color-mix(in srgb, var(--lmg-a1) 55%, transparent);
+  color: var(--dsw-alias-label-primary, #f3f7fd);
+  transform: translateY(-1px);
+}
+
+.lmg-side .sd {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: rgb(255 255 255 / .32);
+  transition: background .2s, box-shadow .2s;
+}
+
+.lmg-side .sd.on {
+  background: #34d399;
+  box-shadow: 0 0 8px -1px rgb(52 211 153 / .9);
+}
+
+.lmg-side .lb {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ── 主题选择（单列：标题 + 一句说明，三个主题排下来正好）── */
+.lmg-skins {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.lmg-skin {
+  appearance: none;
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 32px;
+  padding: 7px 11px;
+  border: 1px solid rgb(var(--lmg-edge-rgb, 255 255 255) / .2);
+  border-radius: 11px;
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .1);
+  color: var(--dsw-alias-label-primary, #f3f7fd);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s, border-color .18s, transform .18s;
+}
+
+.lmg-skin:hover {
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .17);
+  transform: translateY(-1px);
+}
+
+.lmg-skin.on {
+  border-color: color-mix(in srgb, var(--lmg-a1) 70%, transparent);
+  background: color-mix(in srgb, var(--lmg-a1) 18%, rgb(255 255 255 / .04));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lmg-a1) 30%, transparent);
+}
+
+.lmg-skin .t {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.lmg-skin .d {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--dsw-alias-label-caption, #95a3b6);
+}
+
+/* ── 悬浮侧栏开关 ── */
+.lmg-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px 0 8px;
+  border: 1px solid rgb(var(--lmg-edge-rgb, 255 255 255) / .2);
+  border-radius: 999px;
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .1);
+  color: var(--dsw-alias-label-secondary, #cfd9e7);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .18s, border-color .18s, color .18s;
+}
+
+.lmg-toggle:hover {
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .16);
+  color: var(--dsw-alias-label-primary, #f3f7fd);
+}
+
+/* 轨道 + 圆点，做成真开关的样子 */
+.lmg-toggle .track {
+  position: relative;
+  width: 30px;
+  height: 16px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: rgb(var(--lmg-edge-rgb, 255 255 255) / .22);
+  transition: background .18s;
+}
+
+.lmg-toggle .track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform .18s cubic-bezier(.22, 1, .36, 1);
+}
+
+.lmg-toggle.on .track {
+  background: var(--lmg-a1);
+}
+
+.lmg-toggle.on .track::after {
+  transform: translateX(14px);
+}
+
+/* 内容高度不足时，面板收缩到可用高度 */
+@media (max-height: 640px) {
+  .lmg-dock {
+    max-height: calc(100vh - 36px);
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "LM-Glass",
+  "version": "1.8.0",
+  "private": true,
+  "type": "module",
+  "description": "LM Glass — 玻璃拟态皮肤：单层玻璃（全局一致）+ 三套主题 × 六套配色（色相+质感全联动）+ 悬浮栏 + 全套可调",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "src/theme.css",
+    "src/panel.css",
+    "src/skins.json",
+    "src/tones.json",
+    "cordis.patch.yml",
+    "build.mjs",
+    "build.ps1",
+    "README.md",
+    "LICENSE",
+    "tools"
+  ],
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "cordis-plugin",
+    "glassmorphism",
+    "theme",
+    "skin"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}
