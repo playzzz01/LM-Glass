@@ -140,8 +140,12 @@ build.mjs        构建 + 校验
 
 ## 推荐搭配
 
-**[`dsh-token-usage`](https://github.com/hashdiana/dsh-token-usage)**（社区 0.2.2 移植版）——
+**[`dsh-token-usage-dsh220`](https://github.com/playzzz01/dsh-token-usage-dsh220)**（社区 0.2.2 移植版，原作者 [hashdiana](https://github.com/hashdiana/dsh-token-usage)）——
 会话 Token 用量条：上下文占用、输入/输出/缓存分解、吞吐与首字延迟。
+
+<div align="center">
+  <img src="docs/ui-token-usage.jpg" width="720">
+</div>
 
 它自带一套透明度 / 模糊调节变量。LM Glass 已经把它桥接到皮肤自己的基色与模糊上
 （`--dsh-token-usage-surface / -opacity / -blur`），所以切换配色时那条用量条会跟着换色，

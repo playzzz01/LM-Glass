@@ -146,8 +146,13 @@ build.mjs         build + validation
 
 ## Pairs well with
 
-**[`dsh-token-usage`](https://github.com/hashdiana/dsh-token-usage)** (community 0.2.2 port) —
-a session token meter: context usage, input/output/cache breakdown, throughput and TTFT.
+**[`dsh-token-usage-dsh220`](https://github.com/playzzz01/dsh-token-usage-dsh220)** (community 0.2.2 port of
+[hashdiana/dsh-token-usage](https://github.com/hashdiana/dsh-token-usage)) — a session token meter:
+context usage, input/output/cache breakdown, throughput and TTFT.
+
+<div align="center">
+  <img src="docs/ui-token-usage.jpg" width="720">
+</div>
 
 It ships its own opacity/blur knobs. LM Glass now bridges them onto the skin's own surface
 colour and blur (`--dsh-token-usage-surface / -opacity / -blur`), so the meter recolours with
