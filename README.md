@@ -1,12 +1,30 @@
 # LM Glass
 
-DeepSeek Harness 的**玻璃拟态皮肤**。四套主题、悬浮栏、整屏统一可调。
+[![GitHub](https://img.shields.io/badge/GitHub-playzzz01%2FLM--Glass-181717?logo=github)](https://github.com/playzzz01/LM-Glass)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![DSH plugin](https://img.shields.io/badge/dsh-plugin-green)](https://github.com/topics/dsh-plugin)
+
+DeepSeek Harness 的**玻璃拟态皮肤**。三套主题 × 十套配色、液态波纹壁纸、两片独立悬浮、全参数可调。
 
 - 侧栏底部「LM Glass」按钮 → 设置面板（可拖动、Esc 收起）
 - 所有调整**即时生效**并记住
 - 关闭开关 = 完全回到原版界面，零残留
 
-当前版本 **1.3.0（v10）**。
+当前版本 **1.8.0**。
+
+## 安装
+
+```powershell
+git clone https://github.com/playzzz01/LM-Glass.git
+cd LM-Glass
+node build.mjs            # 生成 lib/client.js
+powershell -File install.ps1
+```
+
+安装脚本会把插件以 `link:` 方式注册进 profile（`~/.dsh/profiles/desktop`），
+之后改代码只需 `node build.mjs` + 刷新页面（Ctrl+R），不必重新安装。
+
+卸载：`powershell -File uninstall.ps1`
 
 ---
 
