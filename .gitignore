@@ -12,3 +12,6 @@ Thumbs.db
 
 # 本地临时
 *.local.*
+
+# 构建中间产物 / 视频
+build/
