@@ -29,6 +29,14 @@ zero residue.
 
 ---
 
+## Interface
+
+Open the settings panel from the sidebar button — the skin in a real conversation:
+
+<div align="center">
+  <img src="docs/ui-panel.jpg" width="720">
+</div>
+
 ## Screenshots
 
 The same glass, only the hue changes — surface colour, both wallpaper stops and the accent
