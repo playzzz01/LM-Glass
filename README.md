@@ -2,7 +2,9 @@
 
 # 💎 LM Glass
 
-**DeepSeek Harness 的玻璃拟态皮肤**<br>
+### DeepSeek Harness 玻璃拟态皮肤插件
+
+**为 DeepSeek Harness 换上一整套玻璃拟态界面**<br>
 单层玻璃 · 三套主题 × 十套配色 · 液态波纹壁纸 · 两片独立悬浮 · 全参数可调
 
 [![GitHub](https://img.shields.io/badge/GitHub-playzzz01%2FLM--Glass-181717?logo=github)](https://github.com/playzzz01/LM-Glass)

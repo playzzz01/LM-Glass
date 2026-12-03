@@ -2,7 +2,9 @@
 
 # 💎 LM Glass
 
-**A glassmorphism skin for DeepSeek Harness**<br>
+### A glassmorphism skin plugin for DeepSeek Harness
+
+**A complete glass UI for DeepSeek Harness**<br>
 One glass layer · 3 themes × 10 palettes · liquid-wave wallpaper · two floating panes · fully tunable
 
 [![GitHub](https://img.shields.io/badge/GitHub-playzzz01%2FLM--Glass-181717?logo=github)](https://github.com/playzzz01/LM-Glass)
