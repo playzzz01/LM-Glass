@@ -65,9 +65,8 @@ window.__ModuleLoader__.load({
       return Math.min(hi, Math.max(lo, n))
     }
 
-    function load() {
-      let raw = null
-      try { raw = JSON.parse(localStorage.getItem(KEY) || 'null') } catch (e) { raw = null }
+    /** 把任意来源（localStorage / 磁盘 / 默认值）的对象规整成合法 state */
+    function normalizeState(raw) {
       const s = Object.assign({}, DEFAULTS)
       if (!raw || typeof raw !== 'object') return s
       if (typeof raw.enabled === 'boolean') s.enabled = raw.enabled
@@ -101,6 +100,30 @@ window.__ModuleLoader__.load({
       return s
     }
 
+    function load() {
+      let raw = null
+      try { raw = JSON.parse(localStorage.getItem(KEY) || 'null') } catch (e) { raw = null }
+      return normalizeState(raw)
+    }
+
+    const STATE_API = '/lm-glass/api/state'
+
+    /** 启动时把磁盘上的状态拉回来（localStorage 按 origin 隔离，重启换端口就没了） */
+    function hydrateFromServer() {
+      if (typeof fetch !== 'function' || typeof window === 'undefined') return
+      try {
+        fetch(STATE_API, { cache: 'no-store' })
+          .then(function (res) { return res.ok ? res.json() : null })
+          .then(function (json) {
+            if (!json || !json.state || !Object.keys(json.state).length) return
+            state = normalizeState(json.state)
+            applyAll()
+            emit()
+          })
+          .catch(function () { /* 宿主路由不可用：继续用 localStorage 那份 */ })
+      } catch (e) { /* 忽略 */ }
+    }
+
     let state = load()
     const listeners = new Set()
 
@@ -109,7 +132,17 @@ window.__ModuleLoader__.load({
     }
 
     function persist() {
+      // ① localStorage：即时兜底
       try { localStorage.setItem(KEY, JSON.stringify(state)) } catch (e) { /* 隐私模式忽略 */ }
+      // ② 写回磁盘：重启换端口也能恢复
+      if (typeof fetch !== 'function' || typeof window === 'undefined') return
+      try {
+        fetch(STATE_API, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(state),
+        }).catch(function () { /* 宿主路由不可用：localStorage 那份仍然有效 */ })
+      } catch (e) { /* 忽略 */ }
     }
 
     // ── 深色守卫：皮肤只服务深色底 ─────────────────────────────────────────
@@ -858,6 +891,8 @@ window.__ModuleLoader__.load({
       ctx.effect(function () {
         ensureTags()
         applyAll()
+        // 先把 localStorage 那份应用上，再去磁盘取一次（磁盘是权威，重启后不会丢）
+        hydrateFromServer()
         return function () {
           if (styleTag) { styleTag.remove(); styleTag = null }
           if (uiTag) { uiTag.remove(); uiTag = null }

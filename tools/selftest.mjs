@@ -355,6 +355,16 @@ check('面板是中文单语（语言切换只做在 README，不做进面板）
   if (/state\.lang/.test(src)) throw new Error('state 里又冒出 lang')
 })
 
+check('参数持久化到磁盘（localStorage 按 origin 隔离，重启换端口会丢）', () => {
+  const host = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8')
+  if (!host.includes('/lm-glass/api')) throw new Error('宿主侧没有状态路由')
+  if (!host.includes('lm-glass.state.json')) throw new Error('宿主侧没有写磁盘文件')
+  if (!host.includes('webServer.register')) throw new Error('宿主侧没有注册路由')
+  const src = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8')
+  if (!src.includes('hydrateFromServer')) throw new Error('客户端没有启动时拉取磁盘状态')
+  if (!src.includes("method: 'PUT'")) throw new Error('客户端没有把参数写回磁盘')
+})
+
 check('工具栏按钮不再是一块死灰', () => {
   const css = dom.created.find((el) => el.attrs.get('data-lm-glass-style') === '1').textContent
   if (!css.includes('--dsw-alias-button-tool-bar-fill: rgb(var(--lmg-film-rgb) / .03)')) {
