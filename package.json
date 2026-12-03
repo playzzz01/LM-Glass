@@ -20,7 +20,10 @@
     "cordis.patch.yml",
     "build.mjs",
     "build.ps1",
+    "install.ps1",
+    "uninstall.ps1",
     "README.md",
+    "README.en.md",
     "LICENSE",
     "tools"
   ],
