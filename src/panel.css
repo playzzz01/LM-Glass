@@ -190,9 +190,14 @@
   color: var(--dsw-alias-label-tertiary, #9dabbe);
 }
 
-.lmg-slider > label > span:last-child {
+.lmg-slider > label > span:last-child,
+.lmg-slider > label > .v {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .1);
   font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-secondary, #c7d2e1);
+  font-size: 10.5px;
+  color: var(--dsw-alias-label-primary, #f3f7fd);
 }
 
 .lmg-slider > input[type='range'] {
@@ -208,7 +213,13 @@
 .lmg-slider > input[type='range']::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
-  background: rgb(var(--lmg-edge-rgb, 255 255 255) / .22);
+  /* 已滑过的部分用当前配色的强调色渐变，一眼能看出数值位置 */
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--lmg-a1) 92%, transparent) 0,
+      color-mix(in srgb, var(--lmg-a2) 92%, transparent) var(--fill, 50%),
+      transparent var(--fill, 50%)),
+    rgb(var(--lmg-edge-rgb, 255 255 255) / .22);
 }
 
 .lmg-slider > input[type='range']::-webkit-slider-thumb {
@@ -232,10 +243,35 @@
   border-radius: 999px;
 }
 
-/* 配色 */
+/* 配色 / 分组标题 */
 .lmg-lab {
-  font-size: 11.5px;
-  color: var(--dsw-alias-label-tertiary, #9dabbe);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 -2px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--dsw-alias-label-tertiary, #9dabbe) 92%, transparent);
+}
+
+.lmg-lab::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--lmg-a1);
+  box-shadow: 0 0 8px -1px var(--lmg-a1);
+}
+
+.lmg-lab::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: linear-gradient(90deg,
+    rgb(var(--lmg-edge-rgb, 255 255 255) / .18), transparent);
 }
 
 .lmg-swatches {
@@ -483,4 +519,61 @@
   .lmg-dock {
     max-height: calc(100vh - 36px);
   }
+}
+
+/* ── 语言切换按钮 ── */
+.lmg-lang {
+  appearance: none;
+  height: 22px;
+  min-width: 30px;
+  padding: 0 8px;
+  border: 1px solid rgb(var(--lmg-edge-rgb, 255 255 255) / .22);
+  border-radius: 999px;
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .1);
+  color: var(--dsw-alias-label-secondary, #cfd9e7);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: background .18s, color .18s, border-color .18s;
+}
+
+.lmg-lang:hover {
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .18);
+  border-color: color-mix(in srgb, var(--lmg-a1) 55%, transparent);
+  color: var(--dsw-alias-label-primary, #f3f7fd);
+}
+
+/* ── 主开关行（皮肤启停）── */
+.lmg-row.strong {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgb(var(--lmg-touch-rgb, 255 255 255) / .07);
+  border: 1px solid rgb(var(--lmg-edge-rgb, 255 255 255) / .12);
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary, #f3f7fd);
+}
+
+/* ── 主题卡：选中时左侧一条强调色条 ── */
+.lmg-skin {
+  position: relative;
+  overflow: hidden;
+  padding-left: 15px;
+}
+
+.lmg-skin::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--lmg-a1), var(--lmg-a2));
+  opacity: 0;
+  transition: opacity .18s;
+}
+
+.lmg-skin.on::before {
+  opacity: 1;
 }

@@ -31,7 +31,9 @@
       "5": "#93a0b2",
       "onAccent": "#ffffff",
       "onLight": "#0b0f16"
-    }
+    },
+    "labelEn": "Obsidian",
+    "descEn": "Default. Semi-translucent dark frost, easy on the eyes."
   },
   "clear": {
     "label": "纯透明",
@@ -65,7 +67,9 @@
       "5": "#9ba8b8",
       "onAccent": "#ffffff",
       "onLight": "#0b0f16"
-    }
+    },
+    "labelEn": "Clear",
+    "descEn": "Very low opacity; wallpaper glow shows through. Blur adjustable."
   },
   "liquid": {
     "label": "液态玻璃",
@@ -99,6 +103,8 @@
       "5": "#9ba9b9",
       "onAccent": "#ffffff",
       "onLight": "#0b0f16"
-    }
+    },
+    "labelEn": "Liquid",
+    "descEn": "High saturation with accent glow and a slow liquid wallpaper."
   }
 }

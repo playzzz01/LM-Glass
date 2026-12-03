@@ -7,12 +7,23 @@
 DeepSeek Harness 的**玻璃拟态皮肤**。三套主题 × 十套配色、液态波纹壁纸、两片独立悬浮、全参数可调。
 
 - 侧栏底部「LM Glass」按钮 → 设置面板（可拖动、Esc 收起）
+- **面板支持中英文切换**（标题栏右上角 `EN` / `中` 按钮）
 - 所有调整**即时生效**并记住
 - 关闭开关 = 完全回到原版界面，零残留
 
 当前版本 **1.8.0**。
 
-## 安装
+## English
+
+A glassmorphism skin for DeepSeek Harness: three themes × ten palettes, a slowly drifting
+liquid-wave wallpaper, two independently floating panes, and every visual parameter
+adjustable from an in-app panel (bilingual: 中文 / English).
+
+- Open the panel from the **LM Glass** button at the bottom of the sidebar
+- Toggle the language with the `EN` / `中` pill in the panel header
+- All changes apply instantly and persist; turning the skin off restores the stock UI with zero residue
+
+## 安装（中文）
 
 ```powershell
 git clone https://github.com/playzzz01/LM-Glass.git

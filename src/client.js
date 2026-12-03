@@ -34,6 +34,8 @@ window.__ModuleLoader__.load({
       enabled: true,
       theme: 'dark',
       tone: 0,
+      // 面板语言：zh / en（只影响面板文案，不影响皮肤本身）
+      lang: 'zh',
       // 悬浮总开关：开 = 两片独立悬浮；关 = 一整块无缝玻璃
       floatAll: true,
       // 亮度 / 曝光 / 阴影 / 设置页不透明度，全部统一成 0-100 的百分比
@@ -80,6 +82,7 @@ window.__ModuleLoader__.load({
       s.radius = clamp(raw.radius, 0, 64, 18)
       s.line = clamp(raw.line, 0, 0.5, DEFAULTS.line)
       if (typeof raw.floatAll === 'boolean') s.floatAll = raw.floatAll
+      if (raw.lang === 'en' || raw.lang === 'zh') s.lang = raw.lang
       s.bright = clamp(
         legacyTo100(raw.bright, 2.2) === null ? DEFAULTS.bright : legacyTo100(raw.bright, 2.2),
         0, 100, DEFAULTS.bright)
@@ -645,19 +648,78 @@ window.__ModuleLoader__.load({
     }
 
     // ── 组件 ────────────────────────────────────────────────────────────────
+    const I18N = {
+      zh: {
+        close: '收起', dockTitle: 'LM Glass 设置',
+        on: '开', off: '关',
+        enOn: '皮肤已启用', waitDark: '等待深色主题', offStock: '已关闭（原版界面）',
+        turnOff: '关闭', turnOn: '启用',
+        lightHint: '当前是浅色主题 —— LM Glass 只在深色主题下生效。到「设置 → 外观」切到深色即可。',
+        secTheme: '主题', secLook: '质感', secLayout: '布局', secLight: '亮度', secPalette: '配色',
+        float: '悬浮效果',
+        veil: '玻璃厚度', sat: '颜色饱和', blur: '模糊', line: '描边', radius: '圆角',
+        bright: '背景亮度', exposure: '曝光度', inputAlpha: '输入框不透明度', pageAlpha: '设置页不透明度',
+        note: '拖动标题栏移动 · Esc 收起', reset: '恢复默认',
+      },
+      en: {
+        close: 'Collapse', dockTitle: 'LM Glass settings',
+        on: 'On', off: 'Off',
+        enOn: 'Skin enabled', waitDark: 'Waiting for a dark theme', offStock: 'Off — stock UI',
+        turnOff: 'Turn off', turnOn: 'Turn on',
+        lightHint: 'You are on a light theme. LM Glass only runs on dark themes — switch to Dark under Settings → Appearance.',
+        secTheme: 'Theme', secLook: 'Surface', secLayout: 'Layout', secLight: 'Brightness', secPalette: 'Palette',
+        float: 'Floating panes',
+        veil: 'Glass thickness', sat: 'Saturation', blur: 'Blur', line: 'Border', radius: 'Corner radius',
+        bright: 'Wallpaper brightness', exposure: 'Glass exposure',
+        inputAlpha: 'Input opacity', pageAlpha: 'Settings opacity',
+        note: 'Drag the title bar to move · Esc to close', reset: 'Reset',
+      },
+    }
+
+    function t(key) {
+      const table = I18N[state.lang] || I18N.zh
+      return table[key] !== undefined ? table[key] : I18N.zh[key]
+    }
+
+    /** 按当前语言取主题名 / 描述（skins.json 里是 label/desc + labelEn/descEn） */
+    function skinText(skin, field) {
+      if (state.lang === 'en') {
+        const en = skin[field + 'En']
+        if (en) return en
+      }
+      return skin[field]
+    }
+
+    function toneName(tone) {
+      return state.lang === 'en' && tone.nEn ? tone.nEn : tone.n
+    }
+
     function Slider(props) {
+      const pct = ((props.value - props.min) / (props.max - props.min)) * 100
       return h('div', { className: 'lmg-slider' },
         h('label', null,
           h('span', null, props.label),
-          h('span', null, props.text),
+          h('span', { className: 'v' }, props.text),
         ),
         h('input', {
           type: 'range',
           min: props.min, max: props.max, step: props.step,
           value: props.value,
+          style: { '--fill': Math.max(0, Math.min(100, pct)) + '%' },
           'aria-label': props.label,
           onChange: function (e) { props.onChange(Number(e.target.value)) },
         }),
+      )
+    }
+
+    function Toggle(props) {
+      return h('button', {
+        className: 'lmg-toggle' + (props.on ? ' on' : ''),
+        'aria-pressed': props.on ? 'true' : 'false',
+        onClick: props.onClick,
+      },
+        h('span', { className: 'track' }),
+        h('span', null, props.on ? t('on') : t('off')),
       )
     }
 
@@ -666,6 +728,7 @@ window.__ModuleLoader__.load({
       const close = useOpen()[1]
       useStateSub()
       const dragRef = useDrag(function (p) { set({ pos: p }) })
+      const lang = state.lang === 'en' ? 'en' : 'zh'
 
       React.useEffect(function () {
         if (!open) return
@@ -683,6 +746,7 @@ window.__ModuleLoader__.load({
         className: 'lmg-dock' + (open ? ' open' : ''),
         style: style,
         ref: dragRef,
+        'data-lang': lang,
         'aria-hidden': open ? undefined : 'true',
       },
         h('div', { className: 'lmg-head' },
@@ -690,7 +754,12 @@ window.__ModuleLoader__.load({
           h('div', { className: 'lmg-title' }, 'LM Glass'),
           h('div', { className: 'lmg-sp' }),
           h('button', {
-            className: 'lmg-x', title: '收起', 'aria-label': '收起',
+            className: 'lmg-lang',
+            title: lang === 'zh' ? 'Switch to English' : '切换到中文',
+            onClick: function () { set({ lang: lang === 'zh' ? 'en' : 'zh' }) },
+          }, lang === 'zh' ? 'EN' : '中'),
+          h('button', {
+            className: 'lmg-x', title: t('close'), 'aria-label': t('close'),
             onClick: function () { close(false) },
           },
             h('svg', { viewBox: '0 0 16 16', width: 14, height: 14, fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' },
@@ -700,18 +769,18 @@ window.__ModuleLoader__.load({
         ),
         h('div', { className: 'lmg-body' },
           !dark && state.enabled
-            ? h('div', { className: 'lmg-hint' },
-                '当前是浅色主题 —— LM Glass 只在深色主题下生效。到「设置 → 外观」切到深色即可。')
+            ? h('div', { className: 'lmg-hint' }, t('lightHint'))
             : null,
-          h('div', { className: 'lmg-row' },
-            h('span', null, active() ? '皮肤已启用' : (state.enabled ? '等待深色主题' : '已关闭（原版界面）')),
+
+          h('div', { className: 'lmg-row strong' },
+            h('span', null, active() ? t('enOn') : (state.enabled ? t('waitDark') : t('offStock'))),
             h('button', {
               className: 'lmg-btn' + (state.enabled ? '' : ' off'),
               onClick: function () { set({ enabled: !state.enabled }) },
-            }, state.enabled ? '关闭' : '启用'),
+            }, state.enabled ? t('turnOff') : t('turnOn')),
           ),
 
-          h('div', { className: 'lmg-lab' }, '主题'),
+          h('div', { className: 'lmg-lab' }, t('secTheme')),
           h('div', { className: 'lmg-skins' },
             SKIN_ORDER.map(function (name) {
               const skin = SKINS[name]
@@ -720,92 +789,90 @@ window.__ModuleLoader__.load({
                 className: 'lmg-skin' + (state.theme === name ? ' on' : ''),
                 onClick: function () { setTheme(name) },
               },
-                h('span', { className: 't' }, skin.label),
-                h('span', { className: 'd' }, skin.desc),
+                h('span', { className: 't' }, skinText(skin, 'label')),
+                h('span', { className: 'd' }, skinText(skin, 'desc')),
               )
             }),
           ),
 
-          // 只保留一个开关
-          h('div', { className: 'lmg-row' },
-            h('span', null, '悬浮效果'),
-            h('button', {
-              className: 'lmg-toggle' + (state.floatAll ? ' on' : ''),
-              'aria-pressed': state.floatAll ? 'true' : 'false',
-              onClick: function () { set({ floatAll: !state.floatAll }) },
-            },
-              h('span', { className: 'track' }),
-              h('span', null, state.floatAll ? '开' : '关'),
-            ),
-          ),
-
+          h('div', { className: 'lmg-lab' }, t('secLook')),
           h(Slider, {
-            label: '玻璃厚度（全局）', text: Math.round(state.veil * 100) + '%',
+            label: t('veil'), text: Math.round(state.veil * 100) + '%',
             min: 0.08, max: 0.95, step: 0.01, value: state.veil,
             onChange: function (v) { set({ veil: v }) },
           }),
           h(Slider, {
-            label: '颜色饱和', text: state.sat.toFixed(2),
+            label: t('sat'), text: state.sat.toFixed(2),
             min: 0, max: 2.5, step: 0.02, value: state.sat,
             onChange: function (v) { set({ sat: v }) },
           }),
           h(Slider, {
-            label: '模糊', text: state.blur + ' px',
+            label: t('blur'), text: state.blur + ' px',
             min: 0, max: 60, step: 1, value: state.blur,
             onChange: function (v) { set({ blur: v }) },
           }),
           h(Slider, {
-            label: '描边', text: state.line.toFixed(2),
+            label: t('line'), text: state.line.toFixed(2),
             min: 0, max: 0.5, step: 0.01, value: state.line,
             onChange: function (v) { set({ line: v }) },
           }),
           h(Slider, {
-            label: '圆角', text: state.radius + ' px',
+            label: t('radius'), text: state.radius + ' px',
             min: 0, max: 64, step: 1, value: state.radius,
             onChange: function (v) { set({ radius: v }) },
           }),
-          // 全局阴影固定 0.5（滑块实测在视觉上分辨不出，已删）。
+
+          h('div', { className: 'lmg-lab' }, t('secLayout')),
+          h('div', { className: 'lmg-row' },
+            h('span', null, t('float')),
+            h(Toggle, {
+              on: state.floatAll,
+              onClick: function () { set({ floatAll: !state.floatAll }) },
+            }),
+          ),
+
+          h('div', { className: 'lmg-lab' }, t('secLight')),
           h(Slider, {
-            label: '设置页不透明度', text: Math.round(state.pageAlpha) + '%',
-            min: 0, max: 100, step: 1, value: state.pageAlpha,
-            onChange: function (v) { set({ pageAlpha: v }) },
-          }),
-          h(Slider, {
-            label: '输入框不透明度', text: Math.round(state.inputAlpha) + '%',
-            min: 0, max: 100, step: 1, value: state.inputAlpha,
-            onChange: function (v) { set({ inputAlpha: v }) },
-          }),
-          h(Slider, {
-            label: '背景亮度', text: Math.round(state.bright) + '',
+            label: t('bright'), text: Math.round(state.bright) + '',
             min: 0, max: 100, step: 1, value: state.bright,
             onChange: function (v) { set({ bright: v }) },
           }),
           h(Slider, {
-            label: '曝光度（玻璃明度）', text: Math.round(state.exposure) + '',
+            label: t('exposure'), text: Math.round(state.exposure) + '',
             min: 0, max: 100, step: 1, value: state.exposure,
             onChange: function (v) { set({ exposure: v }) },
           }),
+          h(Slider, {
+            label: t('inputAlpha'), text: Math.round(state.inputAlpha) + '%',
+            min: 0, max: 100, step: 1, value: state.inputAlpha,
+            onChange: function (v) { set({ inputAlpha: v }) },
+          }),
+          h(Slider, {
+            label: t('pageAlpha'), text: Math.round(state.pageAlpha) + '%',
+            min: 0, max: 100, step: 1, value: state.pageAlpha,
+            onChange: function (v) { set({ pageAlpha: v }) },
+          }),
 
-          h('div', { className: 'lmg-lab' }, '配色'),
+          h('div', { className: 'lmg-lab' }, t('secPalette')),
           h('div', { className: 'lmg-swatches' },
-            TONES.map(function (t, i) {
+            TONES.map(function (tone, i) {
               return h('button', {
-                key: t.n,
+                key: tone.n,
                 className: 'lmg-sw' + (state.tone === i ? ' on' : ''),
-                style: { '--sw1': t.a1, '--sw2': t.a2 },
-                title: t.n,
-                'aria-label': t.n,
+                style: { '--sw1': tone.a1, '--sw2': tone.a2 },
+                title: toneName(tone),
+                'aria-label': toneName(tone),
                 onClick: function () { set({ tone: i }) },
               })
             }),
           ),
         ),
         h('div', { className: 'lmg-foot' },
-          h('span', { className: 'lmg-note' }, '拖动标题栏移动 · Esc 收起'),
+          h('span', { className: 'lmg-note' }, t('note')),
           h('button', {
             className: 'lmg-reset',
             onClick: function () { reset() },
-          }, '恢复默认'),
+          }, t('reset')),
         ),
       )
     }
@@ -815,7 +882,7 @@ window.__ModuleLoader__.load({
       useStateSub()
       return h('button', {
         className: 'lmg-side',
-        title: 'LM Glass 设置',
+        title: state.lang === 'en' ? 'LM Glass settings' : 'LM Glass 设置',
         onClick: function () { open(true) },
       },
         h('div', { className: 'sd' + (active() ? ' on' : '') }),

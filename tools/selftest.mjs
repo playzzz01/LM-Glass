@@ -348,6 +348,28 @@ check('标题栏区域的小块会被清底（窗口控制按钮那一块不再�
   if (!src.includes('const tagTitlebar = function')) throw new Error('没有按位置识别标题栏区域')
 })
 
+check('面板支持中英文切换（语言只影响文案，不影响皮肤）', () => {
+  const src = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8')
+  if (!src.includes('const I18N =')) throw new Error('没有 i18n 字典')
+  if (!src.includes("en: {") || !src.includes('Floating panes')) throw new Error('缺少英文文案')
+  if (!src.includes("function skinText")) throw new Error('主题名没有按语言取')
+  const st = win.__LMGlass__.state
+  if (st.lang !== 'zh') throw new Error(`语言默认应为 zh，实际 ${st.lang}`)
+  win.__LMGlass__.set({ lang: 'en' })
+  if (win.__LMGlass__.state.lang !== 'en') throw new Error('切到 en 没生效')
+  win.__LMGlass__.set({ lang: 'zh' })
+  // 主题/配色必须有英文名，否则英文界面会露出中文
+  const skins = JSON.parse(readFileSync(new URL('../src/skins.json', import.meta.url), 'utf8'))
+  for (const name of ['dark', 'clear', 'liquid']) {
+    if (!skins[name].labelEn) throw new Error(`主题 ${name} 缺少 labelEn`)
+    if (!skins[name].descEn) throw new Error(`主题 ${name} 缺少 descEn`)
+  }
+  const tones = JSON.parse(readFileSync(new URL('../src/tones.json', import.meta.url), 'utf8'))
+  for (const tone of tones) {
+    if (!tone.nEn) throw new Error(`配色 ${tone.n} 缺少英文名`)
+  }
+})
+
 check('工具栏按钮不再是一块死灰', () => {
   const css = dom.created.find((el) => el.attrs.get('data-lm-glass-style') === '1').textContent
   if (!css.includes('--dsw-alias-button-tool-bar-fill: rgb(var(--lmg-film-rgb) / .03)')) {
