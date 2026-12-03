@@ -138,6 +138,15 @@ tools/           selftest / 结构发现测试 / 对比度扫描
 build.mjs        构建 + 校验
 ```
 
+## 推荐搭配
+
+**[`dsh-token-usage`](https://github.com/hashdiana/dsh-token-usage)**（社区 0.2.2 移植版）——
+会话 Token 用量条：上下文占用、输入/输出/缓存分解、吞吐与首字延迟。
+
+它自带一套透明度 / 模糊调节变量。LM Glass 已经把它桥接到皮肤自己的基色与模糊上
+（`--dsh-token-usage-surface / -opacity / -blur`），所以切换配色时那条用量条会跟着换色，
+不会再是一块固定的灰底；模糊也统一由面板的「模糊」滑块控制。
+
 ## 已知限制
 
 - 只在**深色**外观下生效（浅色会自动跳过，不半生不效）

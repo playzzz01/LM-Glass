@@ -121,6 +121,15 @@ html[data-lm-glass] body {
   /* 侧栏底恒等于画布：顶栏/侧栏/对话区天然同色 */
   --dsw-specific-sidebar-fill: transparent;
 
+  /* ── 与 dsh-token-usage 的对接 ──────────────────────────────────────────
+     那个插件（hashdiana 原作，社区 0.2.2 移植版）自己有一套变量钩子：
+       --dsh-token-usage-surface / -opacity / -blur
+     不接的话它的 chip 和面板会用写死的 #1c1e24，换配色时那块永远是死灰。
+     这里把它桥接到本皮肤基色与统一模糊上，图标区和面板就跟着一起变。 */
+  --dsh-token-usage-surface: rgb(var(--lmg-input-rgb));
+  --dsh-token-usage-opacity: calc(var(--lmg-veil) + .34);
+  --dsh-token-usage-blur: var(--lmg-blur);
+
   /* ── 抬起面（膜）：气泡 / 行 / 选中态 ── */
   --dsw-alias-bg-layer-1: rgb(var(--lmg-film-rgb) / var(--lmg-a-film1));
   --dsw-alias-bg-layer-2: rgb(var(--lmg-film-rgb) / var(--lmg-a-film2));

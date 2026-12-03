@@ -144,6 +144,15 @@ tools/            selftest / discovery test / contrast sweep
 build.mjs         build + validation
 ```
 
+## Pairs well with
+
+**[`dsh-token-usage`](https://github.com/hashdiana/dsh-token-usage)** (community 0.2.2 port) —
+a session token meter: context usage, input/output/cache breakdown, throughput and TTFT.
+
+It ships its own opacity/blur knobs. LM Glass now bridges them onto the skin's own surface
+colour and blur (`--dsh-token-usage-surface / -opacity / -blur`), so the meter recolours with
+every palette instead of staying a fixed grey block, and its blur follows the panel's Blur slider.
+
 ## Known limitations
 
 - Only applies to the **dark** appearance (light themes are skipped, never half-applied)
