@@ -11,7 +11,18 @@ DeepSeek Harness 的**玻璃拟态皮肤**。三套主题 × 十套配色、液�
 - 所有调整**即时生效**并记住
 - 关闭开关 = 完全回到原版界面，零残留
 
-当前版本 **1.8.0**。
+当前版本 **1.9.0**。
+
+## 配色预览 / Palettes
+
+同一套皮肤、同一块玻璃，换配色只换色相（基底色、壁纸双色、强调色一起换）：
+
+| | | |
+|---|---|---|
+| ![紫夜](docs/palette-violet.jpg) | ![樱粉](docs/palette-magenta.jpg) | ![酒红](docs/palette-wine.jpg) |
+| **紫夜 Violet** | **樱粉 Sakura** | **酒红 Wine** |
+| ![深空](docs/palette-deepblue.jpg) | ![琥珀](docs/palette-amber.jpg) | — |
+| **深空 Deep Space** | **琥珀 Amber** | 共 10 套：石墨 / 深空 / 紫夜 / 墨绿 / 酒红 / 琥珀 / 青瓷 / 樱粉 / 橄榄 / 靛蓝 |
 
 ## English
 
