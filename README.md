@@ -1,123 +1,139 @@
-# LM Glass
+<div align="center">
+
+# 💎 LM Glass
+
+**DeepSeek Harness 的玻璃拟态皮肤**<br>
+单层玻璃 · 三套主题 × 十套配色 · 液态波纹壁纸 · 两片独立悬浮 · 全参数可调
 
 [![GitHub](https://img.shields.io/badge/GitHub-playzzz01%2FLM--Glass-181717?logo=github)](https://github.com/playzzz01/LM-Glass)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![DSH plugin](https://img.shields.io/badge/dsh-plugin-green)](https://github.com/topics/dsh-plugin)
 [![Version](https://img.shields.io/badge/version-1.9.0-blue)](https://github.com/playzzz01/LM-Glass/releases)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![DSH plugin](https://img.shields.io/badge/dsh-plugin-green)](https://github.com/topics/dsh-plugin)
 
-**English** · [中文](README.zh-CN.md)
+**中文** · [English](README.en.md)
 
-A glassmorphism skin for [DeepSeek Harness](https://github.com/topics/dsh-plugin): one continuous
-glass layer, three themes × ten palettes, a slowly drifting liquid-wave wallpaper, two independently
-floating panes, and every visual parameter adjustable from an in-app panel.
+[快速开始](#安装) · [配色预览](#配色预览) · [主题](#三套主题) · [设置项](#设置项一览) · [实现原理](#它是怎么工作的)
 
-- Open the panel from the **LM Glass** button at the bottom of the sidebar (draggable, `Esc` closes)
-- Every change applies instantly and is remembered
-- Turning the skin off restores the stock UI with zero residue
+</div>
 
-Current version **1.9.0**.
+不用改宿主任何代码：侧栏底部「LM Glass」按钮打开设置面板，所有调整即时生效并记住；
+关掉开关就完全回到原版界面，零残留。
 
-## Screenshots
+- **一层玻璃**：全界面共用同一层玻璃，不是每块面板各画一层（叠加会让对话区越叠越暗）
+- **主题 × 配色正交**：主题只管质感，配色只管色相，30 种组合随你搭
+- **性能优先**：零全屏滤镜、动画只走 transform、模糊默认为 0
 
-The same glass, only the hue changes — surface colour, both wallpaper stops and the accent
-colours move together, so no palette leaves a stray blue behind.
+---
+
+## 配色预览
+
+同一套皮肤、同一块玻璃，换配色只换色相（基底色、壁纸双色、强调色一起换）：
 
 | | | |
 |---|---|---|
 | <img src="docs/palette-violet.jpg" width="240"> | <img src="docs/palette-magenta.jpg" width="240"> | <img src="docs/palette-wine.jpg" width="240"> |
-| **Violet** | **Sakura** | **Wine** |
+| **紫夜** | **樱粉** | **酒红** |
 | <img src="docs/palette-deepblue.jpg" width="240"> | <img src="docs/palette-amber.jpg" width="240"> | <img src="docs/palette-emerald.jpg" width="240"> |
-| **Deep Space** | **Amber** | **Emerald** |
+| **深空** | **琥珀** | **墨绿** |
 
-Ten palettes in total: Graphite · Deep Space · Violet · Emerald · Wine · Amber · Celadon ·
-Sakura · Olive · Indigo.
+共 10 套：石墨 · 深空 · 紫夜 · 墨绿 · 酒红 · 琥珀 · 青瓷 · 樱粉 · 橄榄 · 靛蓝。
 
+## 三套主题
 
-## Themes
-
-| Theme | What it is |
+| 主题 | 是什么 |
 |---|---|
-| **Obsidian** | Default. Semi-translucent dark frost — calm for long sessions |
-| **Clear** | Very low opacity; the wallpaper glow comes straight through |
-| **Liquid** | Higher saturation, accent-coloured outer glow, slow liquid wallpaper |
+| **深色玻璃** | 默认。半透明深色磨砂，长时间看不累 |
+| **纯透明** | 极低不透明度，壁纸辉光几乎直出，模糊度可调 |
+| **液态玻璃** | 高饱和 + 强调色外发光 + 壁纸缓慢流动 |
 
-Themes only change *texture* (opacity, blur, saturation, glow). Palettes only change *hue*.
-They combine freely: 3 × 10 = 30 looks, all adjustable on top.
+主题只改**质感**（不透明度、模糊、饱和度、发光），配色只改**色相**。
 
-## Install
+---
 
-Requirements: DeepSeek Harness with a dark appearance (`Settings → Appearance → Dark`).
-The skin deliberately refuses to run on light themes instead of half-applying.
+## 安装
+
+前置：DeepSeek Harness，并且外观必须是**深色**（`设置 → 外观 → 深色`）。
+浅色下插件会主动不生效，而不是半生不效。
 
 ```powershell
 git clone https://github.com/playzzz01/LM-Glass.git
 cd LM-Glass
-node build.mjs            # inlines CSS/palettes into lib/client.js
+node build.mjs            # 把 CSS / 配色内联进 lib/client.js
 powershell -File install.ps1
 ```
 
-`install.ps1` registers the plugin as a `link:` dependency of the current profile
-(`~/.dsh/profiles/desktop` by default, or whatever `DSH_PROFILE_DIR` points at).
-Because it is a link install, later edits only need `node build.mjs` plus a page refresh
-(`Ctrl+R`) — no reinstall.
+`install.ps1` 以 `link:` 方式注册进 profile（默认 `~/.dsh/profiles/desktop`，
+也认 `DSH_PROFILE_DIR`）。因为是链接安装，之后改代码只要 `node build.mjs` + 刷新页面（`Ctrl+R`），
+不用重新安装。
 
-Uninstall: `powershell -File uninstall.ps1`
+卸载：`powershell -File uninstall.ps1`
 
-## Settings reference
+## 设置项一览
 
-| Control | Range | What it does |
+| 控件 | 范围 | 作用 |
 |---|---|---|
-| Skin on/off | — | Off = stock UI, nothing left behind |
-| Theme | 3 | Texture presets |
-| Palette | 10 | Hue presets (surface + wallpaper + accents) |
-| **Floating panes** | on/off | On = two independent panes with a 12px seam; off = one seamless glass |
-| Glass thickness | 8–95% | Opacity of the single glass layer |
-| Saturation | 0–2.5 | Saturation of wallpaper and accent colours (computed in JS, no full-screen filter) |
-| Blur | 0–60 px | Frosting on the composer and code blocks (0 = no compositing cost at all) |
-| Border | 0–0.50 | Edge line weight |
-| Corner radius | 0–64 px | Panel corners |
-| Wallpaper brightness | 0–100 | Pre-multiplied into the wallpaper colours (up to 9.3×) |
-| Glass exposure | 0–100 | Pre-multiplied into the surface colour (up to 3.2×) |
-| Input opacity | 0–100% | Composer transparency, independent of the theme |
-| Settings opacity | 0–100% | DSH settings window transparency |
+| 皮肤启用 | 开/关 | 关 = 原版界面，不留残留 |
+| 主题 | 3 套 | 质感预设 |
+| 配色 | 10 套 | 色相预设（基底 + 壁纸双色 + 强调色） |
+| **悬浮效果** | 开/关 | 开 = 两片独立悬浮（12px 缝）；关 = 一整块无缝玻璃 |
+| 玻璃厚度 | 8–95% | 唯一一层玻璃的不透明度 |
+| 颜色饱和 | 0–2.5 | 壁纸色与强调色的饱和度（JS 算，不用全屏滤镜） |
+| 模糊 | 0–60 px | 输入框 / 代码块的磨砂（0 = 零合成开销） |
+| 描边 | 0–0.50 | 边缘线强度 |
+| 圆角 | 0–64 px | 面板圆角 |
+| 背景亮度 | 0–100 | 预乘进壁纸色（最高 9.3 倍） |
+| 曝光度 | 0–100 | 预乘进玻璃基色（最高 3.2 倍） |
+| 输入框不透明度 | 0–100% | 输入条透明度，与主题解耦 |
+| 设置页不透明度 | 0–100% | DSH 设置窗口透明度 |
 
-## How it works (short version)
+---
 
-1. **Override host semantic tokens** (`--dsw-alias-*`, `--dsw-specific-*`), never CSS-module
-   hashed class names — the same screen shows six different `_root` hashes.
-2. **Exactly one glass layer.** `--dsw-alias-bg-base` is set to `transparent` and only the outer
-   frame paints glass; every container stacked underneath is reset to transparent. Otherwise
-   three nested `bg-base` surfaces multiply into a much darker conversation area.
-3. **Runtime structural anchors, by measured geometry.** The frame, sidebar, main panel and
-   bottom row are found by size and position (widest/tallest children, left-most first) and tagged
-   with `data-lmg-*` attributes. Nothing depends on host class names or hash values.
-4. **No full-screen filters.** Wallpaper brightness and saturation are pre-multiplied into colour
-   values in JS; the liquid-wave animation only touches `transform`, so it runs on the compositor
-   and does not repaint.
+## 它是怎么工作的
 
-## Development
+**① 只覆盖宿主的语义 token，不碰 CSS Modules 的 hash 类名。**
+同一个会话页就有 6 个不同的 `_root` hash，按类名打洞必然出现「一块透一块实」，
+宿主一升级就全失效。
+
+**② 全应用只允许一层玻璃。**
+`--dsw-alias-bg-base` 置为 `transparent`，玻璃只由最外层 frame 画，其余容器全部复位为透明。
+否则三层嵌套 `bg-base` 会相乘（0.42³ ≈ 0.81），对话区永远比标题栏暗一档。
+
+**③ 结构锚点靠运行时实测几何。**
+frame / 侧栏 / 主面板 / 底部行通过尺寸与位置识别（最左、最宽、最矮），打上 `data-lmg-*` 标记。
+不依赖宿主类名、也不读 `grid-column-start` 这类计算值。
+
+**④ 零全屏滤镜。**
+壁纸亮度与饱和度在 JS 里预乘进颜色值；液态波纹动画只改 `transform`，走合成层不重绘。
+
+## 开发 / 自检
 
 ```powershell
-node build.mjs               # build lib/client.js (validates braces, fields, node --check)
-node tools/selftest.mjs      # 36 offline DOM-stub assertions
-node tools/discover-test.mjs # 8 structural-discovery assertions
-node tools/contrast.mjs      # WCAG-style contrast sweep: 3 themes × 10 palettes
+node build.mjs               # 构建 lib/client.js（括号配平 + 字段校验 + node --check）
+node tools/selftest.mjs      # 36 项离线 DOM 断言
+node tools/discover-test.mjs # 8 项结构发现断言
+node tools/contrast.mjs      # WCAG 对比度扫描：3 主题 × 10 配色
 ```
 
-`lib/client.js` is a build artifact — edit `src/` and rebuild.
+`lib/client.js` 是构建产物 —— 改 `src/`，然后重新构建。
 
-## Layout
+## 目录结构
 
 ```
-src/client.js     panel + runtime (placeholder-driven CSS/JSON inlining)
-src/theme.css     token mapping + structural rules
-src/panel.css     settings panel + sidebar button
-src/skins.json    3 themes (texture)
-src/tones.json    10 palettes (hue)
-tools/            selftest / discovery test / contrast sweep
-build.mjs         build + validation
+src/client.js    面板 + 运行时（占位符注入 CSS/JSON）
+src/theme.css    token 映射 + 结构规则
+src/panel.css    设置面板 + 侧栏按钮
+src/skins.json   3 套主题（质感）
+src/tones.json   10 套配色（色相）
+tools/           selftest / 结构发现测试 / 对比度扫描
+build.mjs        构建 + 校验
 ```
+
+## 已知限制
+
+- 只在**深色**外观下生效（浅色会自动跳过，不半生不效）
+- Electron 窗口本身不透明，所以「纯透明」透出的是插件自己的壁纸，不是系统桌面
+- 模糊是真实 `backdrop-filter`，拉到很大时会增加合成开销（默认 0 即无开销）
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — 见 [LICENSE](LICENSE)。
