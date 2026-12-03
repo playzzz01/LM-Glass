@@ -29,7 +29,7 @@
 
 ## 界面预览
 
-侧栏底部按钮打开设置面板，皮肤在实际对话里的样子：
+侧栏底部按钮打开设置面板：
 
 <div align="center">
   <img src="docs/ui-panel.jpg" width="720">

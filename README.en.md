@@ -31,7 +31,7 @@ zero residue.
 
 ## Interface
 
-Open the settings panel from the sidebar button — the skin in a real conversation:
+Open the settings panel from the sidebar button:
 
 <div align="center">
   <img src="docs/ui-panel.jpg" width="720">
