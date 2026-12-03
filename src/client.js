@@ -34,8 +34,6 @@ window.__ModuleLoader__.load({
       enabled: true,
       theme: 'dark',
       tone: 0,
-      // 面板语言：zh / en（只影响面板文案，不影响皮肤本身）
-      lang: 'zh',
       // 悬浮总开关：开 = 两片独立悬浮；关 = 一整块无缝玻璃
       floatAll: true,
       // 亮度 / 曝光 / 阴影 / 设置页不透明度，全部统一成 0-100 的百分比
@@ -82,7 +80,6 @@ window.__ModuleLoader__.load({
       s.radius = clamp(raw.radius, 0, 64, 18)
       s.line = clamp(raw.line, 0, 0.5, DEFAULTS.line)
       if (typeof raw.floatAll === 'boolean') s.floatAll = raw.floatAll
-      if (raw.lang === 'en' || raw.lang === 'zh') s.lang = raw.lang
       s.bright = clamp(
         legacyTo100(raw.bright, 2.2) === null ? DEFAULTS.bright : legacyTo100(raw.bright, 2.2),
         0, 100, DEFAULTS.bright)
@@ -661,37 +658,10 @@ window.__ModuleLoader__.load({
         bright: '背景亮度', exposure: '曝光度', inputAlpha: '输入框不透明度', pageAlpha: '设置页不透明度',
         note: '拖动标题栏移动 · Esc 收起', reset: '恢复默认',
       },
-      en: {
-        close: 'Collapse', dockTitle: 'LM Glass settings',
-        on: 'On', off: 'Off',
-        enOn: 'Skin enabled', waitDark: 'Waiting for a dark theme', offStock: 'Off — stock UI',
-        turnOff: 'Turn off', turnOn: 'Turn on',
-        lightHint: 'You are on a light theme. LM Glass only runs on dark themes — switch to Dark under Settings → Appearance.',
-        secTheme: 'Theme', secLook: 'Surface', secLayout: 'Layout', secLight: 'Brightness', secPalette: 'Palette',
-        float: 'Floating panes',
-        veil: 'Glass thickness', sat: 'Saturation', blur: 'Blur', line: 'Border', radius: 'Corner radius',
-        bright: 'Wallpaper brightness', exposure: 'Glass exposure',
-        inputAlpha: 'Input opacity', pageAlpha: 'Settings opacity',
-        note: 'Drag the title bar to move · Esc to close', reset: 'Reset',
-      },
     }
 
     function t(key) {
-      const table = I18N[state.lang] || I18N.zh
-      return table[key] !== undefined ? table[key] : I18N.zh[key]
-    }
-
-    /** 按当前语言取主题名 / 描述（skins.json 里是 label/desc + labelEn/descEn） */
-    function skinText(skin, field) {
-      if (state.lang === 'en') {
-        const en = skin[field + 'En']
-        if (en) return en
-      }
-      return skin[field]
-    }
-
-    function toneName(tone) {
-      return state.lang === 'en' && tone.nEn ? tone.nEn : tone.n
+      return I18N.zh[key]
     }
 
     function Slider(props) {
@@ -728,7 +698,6 @@ window.__ModuleLoader__.load({
       const close = useOpen()[1]
       useStateSub()
       const dragRef = useDrag(function (p) { set({ pos: p }) })
-      const lang = state.lang === 'en' ? 'en' : 'zh'
 
       React.useEffect(function () {
         if (!open) return
@@ -746,18 +715,12 @@ window.__ModuleLoader__.load({
         className: 'lmg-dock' + (open ? ' open' : ''),
         style: style,
         ref: dragRef,
-        'data-lang': lang,
         'aria-hidden': open ? undefined : 'true',
       },
         h('div', { className: 'lmg-head' },
           h('div', { className: 'lmg-dot' + (active() ? ' on' : '') }),
           h('div', { className: 'lmg-title' }, 'LM Glass'),
           h('div', { className: 'lmg-sp' }),
-          h('button', {
-            className: 'lmg-lang',
-            title: lang === 'zh' ? 'Switch to English' : '切换到中文',
-            onClick: function () { set({ lang: lang === 'zh' ? 'en' : 'zh' }) },
-          }, lang === 'zh' ? 'EN' : '中'),
           h('button', {
             className: 'lmg-x', title: t('close'), 'aria-label': t('close'),
             onClick: function () { close(false) },
@@ -789,8 +752,8 @@ window.__ModuleLoader__.load({
                 className: 'lmg-skin' + (state.theme === name ? ' on' : ''),
                 onClick: function () { setTheme(name) },
               },
-                h('span', { className: 't' }, skinText(skin, 'label')),
-                h('span', { className: 'd' }, skinText(skin, 'desc')),
+                h('span', { className: 't' }, skin.label),
+                h('span', { className: 'd' }, skin.desc),
               )
             }),
           ),
@@ -860,8 +823,8 @@ window.__ModuleLoader__.load({
                 key: tone.n,
                 className: 'lmg-sw' + (state.tone === i ? ' on' : ''),
                 style: { '--sw1': tone.a1, '--sw2': tone.a2 },
-                title: toneName(tone),
-                'aria-label': toneName(tone),
+                title: tone.n,
+                'aria-label': tone.n,
                 onClick: function () { set({ tone: i }) },
               })
             }),
@@ -882,7 +845,7 @@ window.__ModuleLoader__.load({
       useStateSub()
       return h('button', {
         className: 'lmg-side',
-        title: state.lang === 'en' ? 'LM Glass settings' : 'LM Glass 设置',
+        title: 'LM Glass 设置',
         onClick: function () { open(true) },
       },
         h('div', { className: 'sd' + (active() ? ' on' : '') }),
