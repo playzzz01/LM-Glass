@@ -479,21 +479,10 @@ html:not([data-lmg-off]) [role="tooltip"],
 html:not([data-lmg-off]) [data-slot="tooltip"],
 html:not([data-lmg-off]) [data-tooltip-content],
 html:not([data-lmg-off]) [data-popper-placement],
-html:not([data-lmg-off]) [data-radix-popper-content-wrapper] > *,
-/* 宿主的类名是 CSS Modules 生成的（_tooltip_x1a2b 这类），用关键词兜底 */
-html:not([data-lmg-off]) [class*="tooltip" i],
-html:not([data-lmg-off]) [class*="popover" i],
-html:not([data-lmg-off]) [class*="hover-card" i],
-html:not([data-lmg-off]) [class*="hovercard" i],
-html:not([data-lmg-off]) [class*="session-preview" i],
-html:not([data-lmg-off]) [class*="sessionPreview" i] {
-  /* 底色比输入框略透：浮层下面就是已经被 frame 模糊过一次的内容，
-     底色太实会把模糊完全盖住，看起来就像"模糊滑块对它没反应"。 */
-  background: rgb(var(--lmg-base-rgb) / clamp(.38, calc(var(--lmg-veil) + .12), .88)) !important;
-  /* 三个都不能省 !important：宿主自己给浮层设了 backdrop-filter: none，
-     不加优先级就压不下去，表现就是"有底色但拖模糊滑块没反应"。 */
-  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
-  backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
+html:not([data-lmg-off]) [data-radix-popper-content-wrapper] > * {
+  background: rgb(var(--lmg-base-rgb) / clamp(.55, calc(var(--lmg-veil) + .28), .95)) !important;
+  -webkit-backdrop-filter: blur(min(var(--lmg-blur), 16px)) saturate(1.2);
+  backdrop-filter: blur(min(var(--lmg-blur), 16px)) saturate(1.2);
   border: 1px solid rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * .8));
   border-radius: calc(var(--lmg-radius) * .7);
 }
