@@ -475,6 +475,15 @@ html:not([data-lmg-off]) [data-install-registry] [class*="_tip_"] {
   background: transparent !important;
 }
 
+/* 行内代码（消息里的 `xxx`、面板上的版本徽章等）：宿主用 #00000085 死黑底，
+   在深色玻璃上像一块贴纸。改成跟随配色的半透明底 + 细描边。
+   用 :not(pre) 限定，代码块内部的 code 不受影响（那边另有 pre 规则）。 */
+html[data-lm-glass] :not(pre) > code {
+  background: rgb(var(--lmg-base-rgb) / clamp(.18, calc(var(--lmg-veil) * .55), .46)) !important;
+  border: 1px solid rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * .45));
+  border-radius: calc(var(--lmg-radius) * .38);
+}
+
 /* 代码块容器（pre 的直接父）：它自己才是那个带底的卡片。
    给它半透明 + 同一套模糊，否则模糊的是它背后一层平色，永远看不出磨砂。 */
 html[data-lm-glass] [data-lmg-conv] :has(> pre) {
