@@ -733,6 +733,18 @@ window.__ModuleLoader__.load({
           value: props.value,
           style: { '--fill': Math.max(0, Math.min(100, pct)) + '%' },
           'aria-label': props.label,
+          // 拖动期间把模糊整体归零（data-lmg-dragging）：
+          // 页面上现在有几十处 backdrop-filter，逐个重算会导致滑块跟手延迟。
+          onPointerDown: function () {
+            document.documentElement.setAttribute('data-lmg-dragging', '1')
+            var done = function () {
+              document.documentElement.removeAttribute('data-lmg-dragging')
+              window.removeEventListener('pointerup', done, true)
+              window.removeEventListener('pointercancel', done, true)
+            }
+            window.addEventListener('pointerup', done, true)
+            window.addEventListener('pointercancel', done, true)
+          },
           onChange: function (e) { props.onChange(Number(e.target.value)) },
         }),
       )

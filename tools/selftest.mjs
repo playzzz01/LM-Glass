@@ -395,9 +395,11 @@ check('输入条模糊由面板「模糊」滑块控制', () => {
   const start = css.indexOf('html:not([data-lmg-off]) [data-composer-card] {')
   const end = css.indexOf('}', start)
   const block = css.slice(start, end)
-  if (!block.includes('blur(var(--lmg-blur))')) throw new Error('输入条模糊没有走面板的「模糊」滑块')
+  if (!/blur\(\s*(min\()?var\(--lmg-blur\)/.test(block)) throw new Error('输入条模糊没有走面板的「模糊」滑块')
   // 代码预览卡片（pre 的直接父）也要有模糊，否则糊的是它背后一层平色
   if (!css.includes('[data-lmg-conv] :has(> pre)')) throw new Error('代码预览卡片没有半透明 + 模糊')
+  // 模糊必须有上限：Chromium 在 blur 半径超过元素尺寸时会退化成透明
+  if (!/blur\(min\(var\(--lmg-blur\), 24px\)\)/.test(css)) throw new Error('模糊没有 24px 上限（过大时会变透明）')
   if (!css.includes('blur(min(var(--lmg-blur), 10px))')) throw new Error('代码块没有真模糊规则')
   if (!css.includes('[data-lmg-noblur]')) throw new Error('blur=0 时没有摘掉 backdrop-filter 的规则')
 })
@@ -440,7 +442,7 @@ check('设置窗口：CSS 直接命中宿主属性，且不依赖 JS 标记（�
   const open = css.indexOf('{', sel)
   const close = css.indexOf('}', open)
   const pageBlock = css.slice(open, close)
-  if (!/backdrop-filter:\s*blur\(var\(--lmg-blur\)\)/.test(pageBlock)) {
+  if (!/backdrop-filter:\s*blur\(\s*(min\()?var\(--lmg-blur\)/.test(pageBlock)) {
     throw new Error('设置窗口的背景模糊没有跟随 --lmg-blur')
   }
 })

@@ -105,6 +105,13 @@ html[data-lm-glass] body::before {
   html[data-lm-glass] body::before { animation: none; }
 }
 
+
+/* 拖动滑块期间把全局模糊归零：几十处 backdrop-filter 逐帧重算会让滑块严重跟手延迟。
+   指针抬起后自动移除该属性，模糊立即恢复。 */
+html[data-lmg-dragging] {
+  --lmg-blur: 0px !important;
+}
+
 /* ── 画布 + 全套表面 token ───────────────────────────────────────────────── */
 html[data-lm-glass] body {
   /* 滚动条彻底不渲染：--dsh-scrollbar-width = 0 → ::-webkit-scrollbar 宽 0。
@@ -440,8 +447,8 @@ html[data-lm-glass='liquid'] [data-lmg-center] {
 html:not([data-lmg-off]) [class*="_dialog_"],
 html:not([data-lmg-off]) [class*="installDialog"] {
   background: rgb(var(--lmg-base-rgb) / clamp(.42, calc(var(--lmg-veil) + .18), .9)) !important;
-  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
-  backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
+  -webkit-backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.2) !important;
+  backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.2) !important;
 }
 
 /* 对话框内的分区容器（_body_ 之类）不再自己铺底，让上面那层的磨砂透出来 */
@@ -463,8 +470,8 @@ html:not([data-lmg-off]) fieldset[data-install-registry],
 html:not([data-lmg-off]) [data-install-registry],
 html:not([data-lmg-off]) [class*="registry" i] {
   background: rgb(var(--lmg-base-rgb) / clamp(.34, calc(var(--lmg-veil) + .1), .86)) !important;
-  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
-  backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
+  -webkit-backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.2) !important;
+  backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.2) !important;
   border-radius: calc(var(--lmg-radius) * .7);
 }
 
@@ -488,16 +495,16 @@ html[data-lm-glass] :not(pre) > code {
    给它半透明 + 同一套模糊，否则模糊的是它背后一层平色，永远看不出磨砂。 */
 html[data-lm-glass] [data-lmg-conv] :has(> pre) {
   background: rgb(var(--lmg-base-rgb) / clamp(.42, calc(var(--lmg-veil) * 1.5), .88)) !important;
-  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.2);
-  backdrop-filter: blur(var(--lmg-blur)) saturate(1.2);
+  -webkit-backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.2);
+  backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.2);
 }
 
 /* 对话区的卡片（工具调用卡 / 文件变更卡 …）：统一加磨砂。
    这类卡片自己有底，模糊加在 pre 上永远看不见 —— 必须加在卡片本身。
    blur = 0 时由 [data-lmg-noblur] 整条摘掉，零开销。 */
 html[data-lm-glass] [data-lmg-card] {
-  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.15);
-  backdrop-filter: blur(var(--lmg-blur)) saturate(1.15);
+  -webkit-backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.15);
+  backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.15);
 }
 
 /* 代码块：自带一层底 + 模糊（跟随面板的「模糊」滑块）。
@@ -516,8 +523,8 @@ html[data-lm-glass] pre {
    只在这一层做 backdrop-filter（不再给内部每张卡片各加一层），避免多层合成出灰边。 */
 html[data-lm-glass] [data-shortcut-modal="settings"] {
   background-color: rgb(var(--lmg-base-rgb) / var(--lmg-page-alpha, .3)) !important;
-  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.15) !important;
-  backdrop-filter: blur(var(--lmg-blur)) saturate(1.15) !important;
+  -webkit-backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.15) !important;
+  backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.15) !important;
 }
 
 /* 设置窗口左侧导航（真实类名形如 Ax9G9G_nav / Ax9s9G_options）：
@@ -536,8 +543,8 @@ html:not([data-lmg-off]) [class*="_preview_"][class*="_card_"],
 html:not([data-lmg-off]) [class*="_portal_"] > [class*="_preview_"],
 html:not([data-lmg-off]) [class*="_preview_"][class*="_card_"] [class*="_body_"],
 html:not([data-lmg-off]) [class*="_preview_"][class*="_card_"] [class*="_header_"] {
-  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
-  backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
+  -webkit-backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.2) !important;
+  backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.2) !important;
 }
 
 /* 会话项的"对话预览"小卡：真实类名是 _card_16f9f_9__copyable_16f9f_9_20
@@ -545,8 +552,8 @@ html:not([data-lmg-off]) [class*="_preview_"][class*="_card_"] [class*="_header_
    底色 alpha 0.84 太实，模糊会看不出来，这里一起降到跟随玻璃厚度。 */
 html:not([data-lmg-off]) [class*="_card_"][class*="_copyable_"] {
   background: rgb(var(--lmg-base-rgb) / clamp(.34, calc(var(--lmg-veil) + .12), .82)) !important;
-  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
-  backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
+  -webkit-backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.2) !important;
+  backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.2) !important;
 }
 
 /* 浮层（tooltip 等）：宿主用 --dsw-alias-bg-base 当底色，
@@ -570,8 +577,8 @@ html:not([data-lmg-off]) [data-radix-popper-content-wrapper] > * {
    改用 [data-lmg-off] 作反向开关：只有明确关闭皮肤时才会出现该属性。 */
 html:not([data-lmg-off]) [data-composer-card] {
   /* 输入框磨砂：直接吃面板的「模糊」滑块（0 = 不糊、也没有合成开销） */
-  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.15);
-  backdrop-filter: blur(var(--lmg-blur)) saturate(1.15);
+  -webkit-backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.15);
+  backdrop-filter: blur(min(var(--lmg-blur), 24px)) saturate(1.15);
 }
 html[data-lm-glass] [data-composer-card] {
   border: 1px solid rgb(var(--lmg-edge-rgb) / calc(var(--lmg-line) * .9)) !important;
