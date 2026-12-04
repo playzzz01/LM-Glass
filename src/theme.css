@@ -461,16 +461,21 @@ html[data-lm-glass] pre {
   backdrop-filter: blur(min(var(--lmg-blur), 10px)) saturate(1.25);
 }
 
-/* 设置窗口：**直接命中宿主的公开属性**，不依赖 JS 打标记 ——
-   这样窗口一出现就是正确样式，不会"闪两下"。
-   也**不加 backdrop-filter**：面板内部已有自己的容器底，再叠模糊会和它们
-   合成出伪影（左上角那块灰就是这么做出来的）。参考插件的做法同样只设
-   background-color。 */
+/* 设置窗口：直接命中宿主的公开属性，不依赖 JS 打标记，窗口一出现就是正确样式。
+   背景透明度由面板里的「设置页不透明度」控制，模糊跟随「模糊」滑块。
+   只在这一层做 backdrop-filter（不再给内部每张卡片各加一层），避免多层合成出灰边。 */
 html[data-lm-glass] [data-shortcut-modal="settings"] {
   background-color: rgb(var(--lmg-base-rgb) / var(--lmg-page-alpha, .3)) !important;
+  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.15) !important;
+  backdrop-filter: blur(var(--lmg-blur)) saturate(1.15) !important;
 }
 
-/* 设置窗口外的**遮罩层**不再做模糊（已按你的要求去掉整套设置页模糊） */
+/* 设置窗口左侧导航（真实类名形如 Ax9G9G_nav / Ax9s9G_options）：
+   它们各自带一层半透明底，叠在窗口底色上会把模糊压成"灰板"，这里让它们透出去。 */
+html[data-lm-glass] [data-shortcut-modal="settings"] [class*="_nav_"],
+html[data-lm-glass] [data-shortcut-modal="settings"] [class*="_options_"] {
+  background: transparent !important;
+}
 
 /* 会话列表的悬停预览卡：宿主真实类是
      <span class="_portal_16f9f_95"> <div class="_card_16f9f_9__preview_16f9f_51">

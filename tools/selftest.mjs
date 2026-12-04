@@ -435,12 +435,14 @@ check('设置窗口：CSS 直接命中宿主属性，且不依赖 JS 标记（�
   if (!css.includes('background-color: rgb(var(--lmg-base-rgb) / var(--lmg-page-alpha, .3))')) {
     throw new Error('设置窗口底色没有走独立的 pageAlpha')
   }
-  // 设置窗口上**不再有** backdrop-filter（设置页模糊已整块移除）
+  // 设置窗口现在**要**有 backdrop-filter，且必须跟随面板「模糊」滑块
   const sel = css.indexOf('[data-shortcut-modal="settings"]')
   const open = css.indexOf('{', sel)
   const close = css.indexOf('}', open)
   const pageBlock = css.slice(open, close)
-  if (/backdrop-filter/.test(pageBlock)) throw new Error('设置窗口上又出现了 backdrop-filter')
+  if (!/backdrop-filter:\s*blur\(var\(--lmg-blur\)\)/.test(pageBlock)) {
+    throw new Error('设置窗口的背景模糊没有跟随 --lmg-blur')
+  }
 })
 
 check('代码块底色跟随配色基色，不是纯黑', () => {
