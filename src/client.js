@@ -9,6 +9,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement
 
     // CSS / 主题数据由 build.mjs 以 JSON 字面量注入（不做字符串拼接）
+    const VERSION = "__LMG_VERSION__"
     const THEME_CSS = "__LMG_THEME_CSS__"
     const PANEL_CSS = "__LMG_PANEL_CSS__"
     const SKINS = "__LMG_SKINS__"
@@ -775,6 +776,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'lmg-head' },
           h('div', { className: 'lmg-dot' + (active() ? ' on' : '') }),
           h('div', { className: 'lmg-title' }, 'LM Glass'),
+          h('span', { className: 'lmg-ver', title: '当前加载的构建版本' }, 'v' + VERSION),
           h('div', { className: 'lmg-sp' }),
           h('button', {
             className: 'lmg-x', title: t('close'), 'aria-label': t('close'),

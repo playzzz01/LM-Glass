@@ -81,15 +81,20 @@ for (const [name, skin] of Object.entries(skins)) {
 }
 
 let tpl = readFileSync(join(root, 'src/client.js'), 'utf8')
-for (const placeholder of ['"__LMG_THEME_CSS__"', '"__LMG_PANEL_CSS__"', '"__LMG_SKINS__"', '"__LMG_TONES__"']) {
+for (const placeholder of ['"__LMG_THEME_CSS__"', '"__LMG_PANEL_CSS__"', '"__LMG_SKINS__"', '"__LMG_TONES__"', '"__LMG_VERSION__"']) {
   if (!tpl.includes(placeholder)) throw new Error(`src/client.js 里找不到占位符 ${placeholder}`)
 }
+
+// 版本号从 package.json 取，避免面板显示的版本和实际发布的包不一致
+const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+const version = String(pkg.version || '0.0.0')
 
 tpl = tpl
   .split('"__LMG_THEME_CSS__"').join(JSON.stringify(theme))
   .split('"__LMG_PANEL_CSS__"').join(JSON.stringify(panel))
   .split('"__LMG_SKINS__"').join(JSON.stringify(skins))
   .split('"__LMG_TONES__"').join(JSON.stringify(tones))
+  .split('"__LMG_VERSION__"').join(JSON.stringify(version))
 
 mkdirSync(join(root, 'lib'), { recursive: true })
 writeFileSync(join(root, 'lib/client.js'), tpl, 'utf8')

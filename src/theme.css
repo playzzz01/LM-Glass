@@ -454,8 +454,10 @@ html:not([data-lmg-off]) [class*="_dialog_"] [class*="_footer_"] {
 /* 对话框内的分组框（fieldset，例如「从哪个 npm 下载插件」那组
    fieldset#rpk…_registry，440×210，底色 #FFFFFF11）：同样补磨砂。 */
 html:not([data-lmg-off]) [class*="_dialog_"] fieldset,
-html:not([data-lmg-off]) [class*="_dialog_"] [class*="_registry_"],
+html:not([data-lmg-off]) [class*="_dialog_"] [id*="registry"],
+html:not([data-lmg-off]) [class*="_dialog_"] [class*="_group_"],
 html:not([data-lmg-off]) [data-shortcut-modal="settings"] fieldset {
+  /* !important 三个属性都上：宿主在 fieldset 上写过 background 和 backdrop-filter: none */
   background: rgb(var(--lmg-base-rgb) / clamp(.38, calc(var(--lmg-veil) + .14), .88)) !important;
   -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
   backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
