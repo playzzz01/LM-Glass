@@ -434,6 +434,23 @@ html[data-lm-glass='liquid'] [data-lmg-center] {
     0 0 40px -18px color-mix(in srgb, var(--lmg-a1) 62%, transparent) !important;
 }
 
+/* 对话框/弹窗（插件安装、确认框等）：真实类名形如
+   _dialog_1ytzq_33_V7pF8G_installDialog，底色是 #FFFFFF11（7% 白），
+   背后文字几乎是清醒的 —— 这里补一层跟随「模糊」滑块的磨砂。 */
+html:not([data-lmg-off]) [class*="_dialog_"],
+html:not([data-lmg-off]) [class*="installDialog"] {
+  background: rgb(var(--lmg-base-rgb) / clamp(.42, calc(var(--lmg-veil) + .18), .9)) !important;
+  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
+  backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
+}
+
+/* 对话框内的分区容器（_body_ 之类）不再自己铺底，让上面那层的磨砂透出来 */
+html:not([data-lmg-off]) [class*="_dialog_"] [class*="_body_"],
+html:not([data-lmg-off]) [class*="_dialog_"] [class*="_header_"],
+html:not([data-lmg-off]) [class*="_dialog_"] [class*="_footer_"] {
+  background: transparent !important;
+}
+
 /* 代码块容器（pre 的直接父）：它自己才是那个带底的卡片。
    给它半透明 + 同一套模糊，否则模糊的是它背后一层平色，永远看不出磨砂。 */
 html[data-lm-glass] [data-lmg-conv] :has(> pre) {
