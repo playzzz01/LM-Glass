@@ -472,9 +472,22 @@ html[data-lm-glass] [data-shortcut-modal="settings"] {
 
 /* 设置窗口外的**遮罩层**不再做模糊（已按你的要求去掉整套设置页模糊） */
 
-/* 浮层（悬停预览卡、tooltip、右键菜单等）：宿主用 --dsw-alias-bg-base 当底色，
+/* 会话列表的悬停预览卡：宿主真实类是
+     <span class="_portal_16f9f_95"> <div class="_card_16f9f_9__preview_16f9f_51">
+   它的底色来自 --dsw-alias-bg-base（所以能被「背景亮度/曝光度」控制），
+   但自身没有 backdrop-filter —— 这就是"有底色、拖模糊滑块却不动"的原因。
+   !important 必须有：宿主给这些容器写了 backdrop-filter: none。 */
+html:not([data-lmg-off]) [class*="_preview_"][class*="_card_"],
+html:not([data-lmg-off]) [class*="_portal_"] > [class*="_preview_"],
+html:not([data-lmg-off]) [class*="_preview_"][class*="_card_"] [class*="_body_"],
+html:not([data-lmg-off]) [class*="_preview_"][class*="_card_"] [class*="_header_"] {
+  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
+  backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
+}
+
+/* 浮层（tooltip 等）：宿主用 --dsw-alias-bg-base 当底色，
    而这个变量因为「单层玻璃」被置成 transparent —— 浮层就跟着全透明了。
-   这里给它们单独补回底色 + 模糊，不依赖具体组件类名，用宿主/通用属性兜底。 */
+   这里给它们单独补回底色 + 模糊，用宿主/通用属性兜底。 */
 html:not([data-lmg-off]) [role="tooltip"],
 html:not([data-lmg-off]) [data-slot="tooltip"],
 html:not([data-lmg-off]) [data-tooltip-content],
