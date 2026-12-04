@@ -596,3 +596,10 @@ html[data-lm-glass] :focus-visible {
 html[data-lm-glass] ::selection {
   background: color-mix(in srgb, var(--lmg-a1) 38%, transparent);
 }
+
+/* 拖拽布局（侧栏宽度 / 窗口边缘）期间把模糊降档：
+   页面挂着 20 处 backdrop-filter，每帧重排都要重算，拖边缘会拖成幻灯片。
+   降到 4px 既保留毛玻璃观感又几乎不耗算力，松手立刻恢复。 */
+html[data-lmg-dragging] {
+  --lmg-blur: 4px !important;
+}

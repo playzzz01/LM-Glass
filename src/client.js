@@ -945,12 +945,41 @@ window.__ModuleLoader__.load({
     }
 
     // ── 生命周期 ────────────────────────────────────────────────────────────
+    // 拖拽布局（侧栏宽度、窗口边缘）时把模糊降档：
+    // 页面挂着 20 处 backdrop-filter，每次重排都要重算一遍，拖边缘会变成幻灯片。
+    // 面板自身的交互（滑块/按钮）不算拖拽，不受影响。
+    function armDragDegrade() {
+      if (typeof document === 'undefined') return
+      let timer = 0
+      const root = document.documentElement
+      const onDown = function (e) {
+        const tgt = e.target
+        if (tgt && tgt.closest && tgt.closest('.lmg-dock')) return
+        if (timer) clearTimeout(timer)
+        timer = setTimeout(function () {
+          timer = 0
+          root.setAttribute('data-lmg-dragging', '1')
+        }, 70)
+      }
+      const onUp = function () {
+        if (timer) { clearTimeout(timer); timer = 0 }
+        root.removeAttribute('data-lmg-dragging')
+      }
+      document.addEventListener('mousedown', onDown, true)
+      window.addEventListener('mouseup', onUp, true)
+      window.addEventListener('blur', onUp, true)
+    }
+
     function apply(ctx) {
       ctx.effect(function () {
         ensureTags()
         applyAll()
         // 先把 localStorage 那份应用上，再去磁盘取一次（磁盘是权威，重启后不会丢）
         hydrateFromServer()
+        // 拖拽布局时模糊降档（侧栏宽度 / 窗口边缘）
+        try {
+          armDragDegrade()
+        } catch { /* 降级失败不影响皮肤 */ }
         return function () {
           if (styleTag) { styleTag.remove(); styleTag = null }
           if (uiTag) { uiTag.remove(); uiTag = null }
