@@ -562,7 +562,7 @@ window.__ModuleLoader__.load({
      * 之前每次拖动都跑 persist + applyAll（含一遍结构发现），就是"拖起来很卡"的来源。
      * 结构性变更（主题 / 开关）仍然立即生效。
      */
-    function set(patch) {
+    function set(patch, live) {
       state = Object.assign({}, state, patch)
       const structural = !!(patch && ('theme' in patch || 'enabled' in patch))
       if (structural) {
@@ -573,9 +573,18 @@ window.__ModuleLoader__.load({
         return
       }
       applyVars()
-      // 面板必须**立即**重渲染：滑块是受控组件（value 来自 state），
-      // 延后渲染会让拇指每 160ms 才跳一次 = "滑块不跟手"。
-      // 重渲染只是重建面板 DOM（~30 个控件），真正贵的是 applyAll/结构发现，已不在这个路径上。
+      // live = 正在拖动滑块：只写 CSS 变量，跳过面板重渲染。
+      // 受控滑块每帧重建 ~30 个控件才是拖动卡顿的主因；滑块拇指由浏览器自己跟手，
+      // 不重渲染也不会"掉队"，松手时 onChange 走完整通道把数字刷正。
+      if (live) {
+        if (persistTimer) clearTimeout(persistTimer)
+        persistTimer = setTimeout(function () {
+          persistTimer = 0
+          persist()
+        }, 320)
+        return
+      }
+      // 松手/键盘：完整重渲染面板
       emit()
       // 持久化仍然合并（localStorage 写盘是这里最慢的一步）
       if (persistTimer) clearTimeout(persistTimer)
@@ -733,18 +742,9 @@ window.__ModuleLoader__.load({
           value: props.value,
           style: { '--fill': Math.max(0, Math.min(100, pct)) + '%' },
           'aria-label': props.label,
-          // 拖动期间把模糊整体归零（data-lmg-dragging）：
-          // 页面上现在有几十处 backdrop-filter，逐个重算会导致滑块跟手延迟。
-          onPointerDown: function () {
-            document.documentElement.setAttribute('data-lmg-dragging', '1')
-            var done = function () {
-              document.documentElement.removeAttribute('data-lmg-dragging')
-              window.removeEventListener('pointerup', done, true)
-              window.removeEventListener('pointercancel', done, true)
-            }
-            window.addEventListener('pointerup', done, true)
-            window.addEventListener('pointercancel', done, true)
-          },
+          // 拖动中：只走变量（live）通道，模糊实时变化但面板不重渲染 → 顺滑
+          onInput: function (e) { props.onChange(Number(e.target.value), true) },
+          // 松手 / 键盘：完整通道，面板数字与持久化一起刷新
           onChange: function (e) { props.onChange(Number(e.target.value)) },
         }),
       )
@@ -831,27 +831,27 @@ window.__ModuleLoader__.load({
           h(Slider, {
             label: t('veil'), text: Math.round(state.veil * 100) + '%',
             min: 0.08, max: 0.95, step: 0.01, value: state.veil,
-            onChange: function (v) { set({ veil: v }) },
+            onChange: function (v, live) { set({ veil: v }, live) },
           }),
           h(Slider, {
             label: t('sat'), text: state.sat.toFixed(2),
             min: 0, max: 2.5, step: 0.02, value: state.sat,
-            onChange: function (v) { set({ sat: v }) },
+            onChange: function (v, live) { set({ sat: v }, live) },
           }),
           h(Slider, {
             label: t('blur'), text: state.blur + ' px',
             min: 0, max: 60, step: 1, value: state.blur,
-            onChange: function (v) { set({ blur: v }) },
+            onChange: function (v, live) { set({ blur: v }, live) },
           }),
           h(Slider, {
             label: t('line'), text: state.line.toFixed(2),
             min: 0, max: 0.5, step: 0.01, value: state.line,
-            onChange: function (v) { set({ line: v }) },
+            onChange: function (v, live) { set({ line: v }, live) },
           }),
           h(Slider, {
             label: t('radius'), text: state.radius + ' px',
             min: 0, max: 64, step: 1, value: state.radius,
-            onChange: function (v) { set({ radius: v }) },
+            onChange: function (v, live) { set({ radius: v }, live) },
           }),
 
           h('div', { className: 'lmg-lab' }, t('secLayout')),
@@ -867,22 +867,22 @@ window.__ModuleLoader__.load({
           h(Slider, {
             label: t('bright'), text: Math.round(state.bright) + '',
             min: 0, max: 100, step: 1, value: state.bright,
-            onChange: function (v) { set({ bright: v }) },
+            onChange: function (v, live) { set({ bright: v }, live) },
           }),
           h(Slider, {
             label: t('exposure'), text: Math.round(state.exposure) + '',
             min: 0, max: 100, step: 1, value: state.exposure,
-            onChange: function (v) { set({ exposure: v }) },
+            onChange: function (v, live) { set({ exposure: v }, live) },
           }),
           h(Slider, {
             label: t('inputAlpha'), text: Math.round(state.inputAlpha) + '%',
             min: 0, max: 100, step: 1, value: state.inputAlpha,
-            onChange: function (v) { set({ inputAlpha: v }) },
+            onChange: function (v, live) { set({ inputAlpha: v }, live) },
           }),
           h(Slider, {
             label: t('pageAlpha'), text: Math.round(state.pageAlpha) + '%',
             min: 0, max: 100, step: 1, value: state.pageAlpha,
-            onChange: function (v) { set({ pageAlpha: v }) },
+            onChange: function (v, live) { set({ pageAlpha: v }, live) },
           }),
 
           h('div', { className: 'lmg-lab' }, t('secPalette')),

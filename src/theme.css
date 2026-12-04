@@ -106,11 +106,6 @@ html[data-lm-glass] body::before {
 }
 
 
-/* 拖动滑块期间把全局模糊归零：几十处 backdrop-filter 逐帧重算会让滑块严重跟手延迟。
-   指针抬起后自动移除该属性，模糊立即恢复。 */
-html[data-lmg-dragging] {
-  --lmg-blur: 0px !important;
-}
 
 /* ── 画布 + 全套表面 token ───────────────────────────────────────────────── */
 html[data-lm-glass] body {
