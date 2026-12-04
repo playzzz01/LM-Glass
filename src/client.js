@@ -509,18 +509,40 @@ window.__ModuleLoader__.load({
       else root.removeAttribute('data-lmg-sheen')
     }
 
-    function applyAll() {
+    let offTimer = 0
+
+    function applyAll(immediate) {
       if (typeof document === 'undefined' || !document.documentElement) return
       ensureTags()
 
       const root = document.documentElement
       if (!active()) {
-        root.removeAttribute('data-lm-glass')
-        root.style.removeProperty('--lmg-canvas')
-        root.removeAttribute('data-lmg-float')
-        root.removeAttribute('data-lmg-sheen')
+        const doOff = function () {
+          root.setAttribute('data-lmg-off', '1')
+          root.removeAttribute('data-lm-glass')
+          root.style.removeProperty('--lmg-canvas')
+          root.removeAttribute('data-lmg-float')
+          root.removeAttribute('data-lmg-sheen')
+        }
+        // 用户自己关掉开关：立即生效，不要等防抖
+        if (immediate) {
+          if (offTimer) { clearTimeout(offTimer); offTimer = 0 }
+          doOff()
+          return
+        }
+        // 宿主重渲染时 body 的 data-ds-dark-theme 会短暂消失。若此刻立刻摘皮肤，
+        // 所有以 [data-lm-glass] 为前缀的规则（输入框/代码块模糊）会跟着闪没。
+        // 所以延后 350ms 再确认：持续未激活才真正关闭。
+        if (offTimer) return
+        offTimer = setTimeout(function () {
+          offTimer = 0
+          if (active()) { applyAll(); return }
+          doOff()
+        }, 350)
         return
       }
+      if (offTimer) { clearTimeout(offTimer); offTimer = 0 }
+      root.removeAttribute('data-lmg-off')
 
       applyVars()
 
@@ -545,7 +567,7 @@ window.__ModuleLoader__.load({
       if (structural) {
         if (persistTimer) { clearTimeout(persistTimer); persistTimer = 0 }
         persist()
-        applyAll()
+        applyAll(true)
         emit()
         return
       }

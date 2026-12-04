@@ -365,6 +365,24 @@ check('参数持久化到磁盘（localStorage 按 origin 隔离，重启换端�
   if (!src.includes("method: 'PUT'")) throw new Error('客户端没有把参数写回磁盘')
 })
 
+check('输入框模糊不依赖根属性（宿主重渲染抖动不会让它闪没）', () => {
+  const css = readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8')
+  if (!/html:not\(\[data-lmg-off\]\)\s*\[data-composer-card\]/.test(css)) {
+    throw new Error('composer 模糊规则仍挂在 [data-lm-glass] 前缀上')
+  }
+  const js = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8')
+  if (!js.includes("data-lmg-off")) throw new Error('客户端没有设置 data-lmg-off 反向开关')
+})
+
+check('浮层（悬停预览/tooltip）补齐底色与模糊', () => {
+  const css = readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8')
+  if (!css.includes('[role="tooltip"]')) throw new Error('缺少 tooltip 浮层兜底规则')
+  const i = css.indexOf('[role="tooltip"]')
+  const block = css.slice(i, css.indexOf('}', i))
+  if (!block.includes('backdrop-filter')) throw new Error('浮层没有模糊')
+  if (!block.includes('background')) throw new Error('浮层没有底色（会继承 bg-base=transparent 变全透明）')
+})
+
 check('工具栏按钮不再是一块死灰', () => {
   const css = dom.created.find((el) => el.attrs.get('data-lm-glass-style') === '1').textContent
   if (!css.includes('--dsw-alias-button-tool-bar-fill: rgb(var(--lmg-film-rgb) / .03)')) {
@@ -374,7 +392,7 @@ check('工具栏按钮不再是一块死灰', () => {
 
 check('输入条模糊由面板「模糊」滑块控制', () => {
   const css = dom.created.find((el) => el.attrs.get('data-lm-glass-style') === '1').textContent
-  const start = css.indexOf('html[data-lm-glass] [data-composer-card] {')
+  const start = css.indexOf('html:not([data-lmg-off]) [data-composer-card] {')
   const end = css.indexOf('}', start)
   const block = css.slice(start, end)
   if (!block.includes('blur(var(--lmg-blur))')) throw new Error('输入条模糊没有走面板的「模糊」滑块')

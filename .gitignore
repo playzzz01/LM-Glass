@@ -15,3 +15,5 @@ Thumbs.db
 
 # 构建中间产物 / 视频
 build/
+recovered/
+.tmp-sess.jsonl
