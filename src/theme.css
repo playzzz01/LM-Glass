@@ -485,6 +485,15 @@ html:not([data-lmg-off]) [class*="_preview_"][class*="_card_"] [class*="_header_
   backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
 }
 
+/* 会话项的"对话预览"小卡：真实类名是 _card_16f9f_9__copyable_16f9f_9_20
+   （244×120，底色 #121D39D6）—— 它和上面的大预览不是一个类，所以单独命中。
+   底色 alpha 0.84 太实，模糊会看不出来，这里一起降到跟随玻璃厚度。 */
+html:not([data-lmg-off]) [class*="_card_"][class*="_copyable_"] {
+  background: rgb(var(--lmg-base-rgb) / clamp(.34, calc(var(--lmg-veil) + .12), .82)) !important;
+  -webkit-backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
+  backdrop-filter: blur(var(--lmg-blur)) saturate(1.2) !important;
+}
+
 /* 浮层（tooltip 等）：宿主用 --dsw-alias-bg-base 当底色，
    而这个变量因为「单层玻璃」被置成 transparent —— 浮层就跟着全透明了。
    这里给它们单独补回底色 + 模糊，用宿主/通用属性兜底。 */
