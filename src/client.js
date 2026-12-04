@@ -428,23 +428,44 @@ window.__ModuleLoader__.load({
       }
     }
 
+    // 变量写入缓存：拖动滑块时只有 1~2 个变量真正变化，
+    // 无脑重写 40 个 setProperty 会让浏览器每帧重算整页样式 —— 那才是"滑块很卡"的根源。
+    const varCache = Object.create(null)
+    function setVar(root, name, value) {
+      const v = String(value)
+      if (varCache[name] === v) return
+      varCache[name] = v
+      root.style.setProperty(name, v)
+    }
+
+    // 拖动中的变量写入合并到下一帧：鼠标事件比屏幕刷新快，一帧多次写入纯属浪费。
+    let varRaf = 0
+    function applyVarsSoon() {
+      if (varRaf) return
+      varRaf = requestAnimationFrame(function () {
+        varRaf = 0
+        applyVars()
+      })
+    }
+    function clearVarCache() { for (const k in varCache) delete varCache[k] }
+
     function applyVars() {
       const root = document.documentElement
       if (!root) return
       const skin = skinOf(state.theme)
       const tone = TONES[state.tone] || TONES[0]
 
-      root.style.setProperty('--lmg-veil', String(state.veil))
-      root.style.setProperty('--lmg-blur', state.blur + 'px')
-      root.style.setProperty('--lmg-radius', state.radius + 'px')
-      root.style.setProperty('--lmg-line', String(state.line))
+      setVar(root, '--lmg-veil', String(state.veil))
+      setVar(root, '--lmg-blur', state.blur + 'px')
+      setVar(root, '--lmg-radius', state.radius + 'px')
+      setVar(root, '--lmg-line', String(state.line))
       // 亮度 0-100 → 0.3-6.0 倍（壁纸基色很深，2-3 倍仍然偏暗）
-      root.style.setProperty('--lmg-bright', '1')
-      root.style.setProperty('--lmg-shadow', String(state.shadow / 100))
-      root.style.setProperty('--lmg-sat', String(state.sat))
-      root.style.setProperty('--lmg-grain', String(state.grain))
-      root.style.setProperty('--lmg-page-alpha', String(state.pageAlpha / 100))
-      root.style.setProperty('--lmg-input-alpha', String(state.inputAlpha / 100))
+      setVar(root, '--lmg-bright', '1')
+      setVar(root, '--lmg-shadow', String(state.shadow / 100))
+      setVar(root, '--lmg-sat', String(state.sat))
+      setVar(root, '--lmg-grain', String(state.grain))
+      setVar(root, '--lmg-page-alpha', String(state.pageAlpha / 100))
+      setVar(root, '--lmg-input-alpha', String(state.inputAlpha / 100))
 
       // 悬浮总开关 → 两个属性（存在性选择器，关掉必须 removeAttribute）
       if (state.floatAll) { root.removeAttribute('data-lmg-nolfloat'); root.removeAttribute('data-lmg-norfloat') }
@@ -460,49 +481,49 @@ window.__ModuleLoader__.load({
         return Math.max(0, Math.min(255, Math.round(c * exposureFactor)))
       })
       const baseRgb = base.join(' ')
-      root.style.setProperty('--lmg-base-rgb', baseRgb)
-      root.style.setProperty('--lmg-side-rgb', baseRgb)
+      setVar(root, '--lmg-base-rgb', baseRgb)
+      setVar(root, '--lmg-side-rgb', baseRgb)
       // 输入框专用的亮面：基色本身很暗，直接拿它做输入框底就是"死黑"。
       // 这里把它提亮并加一点白，得到一个明显更亮、但仍属于当前配色系的颜色。
       const inputRgb = base.map(function (c) { return Math.min(255, Math.round(c * 2.2 + 30)) }).join(' ')
-      root.style.setProperty('--lmg-input-rgb', inputRgb)
-      root.style.setProperty('--lmg-exposure', String(state.exposure))
+      setVar(root, '--lmg-input-rgb', inputRgb)
+      setVar(root, '--lmg-exposure', String(state.exposure))
 
-      root.style.setProperty('--lmg-edge-rgb', skin.edge)
-      root.style.setProperty('--lmg-film-rgb', skin.film)
-      root.style.setProperty('--lmg-touch-rgb', skin.touch)
-      root.style.setProperty('--lmg-vignette-rgb', skin.vignette)
-      root.style.setProperty('--lmg-wall', String(skin.wall))
-      root.style.setProperty('--lmg-glow', String(skin.glow))
+      setVar(root, '--lmg-edge-rgb', skin.edge)
+      setVar(root, '--lmg-film-rgb', skin.film)
+      setVar(root, '--lmg-touch-rgb', skin.touch)
+      setVar(root, '--lmg-vignette-rgb', skin.vignette)
+      setVar(root, '--lmg-wall', String(skin.wall))
+      setVar(root, '--lmg-glow', String(skin.glow))
       // 壁纸颜色在 JS 里直接算好亮度（乘以 bright），CSS 不再用 filter: brightness。
       // 全屏 filter 是全屏重绘，窗口拖动时会明显掉帧；预乘颜色反而是零成本。
       const wallFactor = 0.3 + (state.bright / 100) * 9
-      root.style.setProperty('--lmg-bg1', saturateHex(liftHex(tone.bg1, wallFactor), state.sat))
-      root.style.setProperty('--lmg-bg2', saturateHex(liftHex(tone.bg2, wallFactor), state.sat))
-      root.style.setProperty('--lmg-bright', '1')
-      root.style.setProperty('--lmg-a1', saturateHex(tone.a1, state.sat))
-      root.style.setProperty('--lmg-a2', saturateHex(tone.a2, state.sat))
+      setVar(root, '--lmg-bg1', saturateHex(liftHex(tone.bg1, wallFactor), state.sat))
+      setVar(root, '--lmg-bg2', saturateHex(liftHex(tone.bg2, wallFactor), state.sat))
+      setVar(root, '--lmg-bright', '1')
+      setVar(root, '--lmg-a1', saturateHex(tone.a1, state.sat))
+      setVar(root, '--lmg-a2', saturateHex(tone.a2, state.sat))
 
       // 各档 alpha 也由主题给：浅色主题需要更厚的面板膜、更淡的压暗
       const alpha = skin.alpha
-      root.style.setProperty('--lmg-a-vig', String(alpha.vig))
-      root.style.setProperty('--lmg-a-film1', String(alpha.film1))
-      root.style.setProperty('--lmg-a-film2', String(alpha.film2))
-      root.style.setProperty('--lmg-a-film3', String(alpha.film3))
-      root.style.setProperty('--lmg-a-hover', String(alpha.hover))
-      root.style.setProperty('--lmg-a-active', String(alpha.active))
-      root.style.setProperty('--lmg-a-recess', String(alpha.recess))
+      setVar(root, '--lmg-a-vig', String(alpha.vig))
+      setVar(root, '--lmg-a-film1', String(alpha.film1))
+      setVar(root, '--lmg-a-film2', String(alpha.film2))
+      setVar(root, '--lmg-a-film3', String(alpha.film3))
+      setVar(root, '--lmg-a-hover', String(alpha.hover))
+      setVar(root, '--lmg-a-active', String(alpha.active))
+      setVar(root, '--lmg-a-recess', String(alpha.recess))
 
       // 侧栏悬浮片与主面板同色（上面已写入），这里不再单独抬亮
 
       const ink = skin.ink
-      root.style.setProperty('--lmg-ink-1', ink['1'])
-      root.style.setProperty('--lmg-ink-2', ink['2'])
-      root.style.setProperty('--lmg-ink-3', ink['3'])
-      root.style.setProperty('--lmg-ink-4', ink['4'])
-      root.style.setProperty('--lmg-ink-5', ink['5'])
-      root.style.setProperty('--lmg-ink-onAccent', ink.onAccent)
-      root.style.setProperty('--lmg-ink-onLight', ink.onLight)
+      setVar(root, '--lmg-ink-1', ink['1'])
+      setVar(root, '--lmg-ink-2', ink['2'])
+      setVar(root, '--lmg-ink-3', ink['3'])
+      setVar(root, '--lmg-ink-4', ink['4'])
+      setVar(root, '--lmg-ink-5', ink['5'])
+      setVar(root, '--lmg-ink-onAccent', ink.onAccent)
+      setVar(root, '--lmg-ink-onLight', ink.onLight)
 
       // 两片悬浮现在是**无条件**的（没有开关），所以这里不再写 data-lmg-float。
 
@@ -521,7 +542,7 @@ window.__ModuleLoader__.load({
         const doOff = function () {
           root.setAttribute('data-lmg-off', '1')
           root.removeAttribute('data-lm-glass')
-          root.style.removeProperty('--lmg-canvas')
+          root.style.removeProperty('--lmg-canvas'); delete varCache['--lmg-canvas']
           root.removeAttribute('data-lmg-float')
           root.removeAttribute('data-lmg-sheen')
         }
@@ -549,8 +570,8 @@ window.__ModuleLoader__.load({
 
       const found = discoverSafe()
       // 找到 frame → 单层玻璃（其余容器透明）；找不到 → 退回"处处上色"
-      if (found) root.style.setProperty('--lmg-canvas', 'transparent')
-      else root.style.removeProperty('--lmg-canvas')
+      if (found) setVar(root, '--lmg-canvas', 'transparent')
+      else root.style.removeProperty('--lmg-canvas'); delete varCache['--lmg-canvas']
 
       root.setAttribute('data-lm-glass', state.theme)
     }
@@ -572,11 +593,11 @@ window.__ModuleLoader__.load({
         emit()
         return
       }
-      applyVars()
-      // live = 正在拖动滑块：只写 CSS 变量，跳过面板重渲染。
+      // live = 正在拖动滑块：变量写入合并到下一帧（鼠标事件比帧率快），并跳过面板重渲染。
       // 受控滑块每帧重建 ~30 个控件才是拖动卡顿的主因；滑块拇指由浏览器自己跟手，
       // 不重渲染也不会"掉队"，松手时 onChange 走完整通道把数字刷正。
       if (live) {
+        applyVarsSoon()
         if (persistTimer) clearTimeout(persistTimer)
         persistTimer = setTimeout(function () {
           persistTimer = 0
@@ -584,6 +605,7 @@ window.__ModuleLoader__.load({
         }, 320)
         return
       }
+      applyVars()
       // 松手/键盘：完整重渲染面板
       emit()
       // 持久化仍然合并（localStorage 写盘是这里最慢的一步）
